@@ -32,3 +32,24 @@ reviewed.
     `plymouth-quit-wait.service` so getty autologin is not ordered after
     Plymouth quit (otherwise the splash hold deadlocks Hyprland).
 - [ ] Do not touch ABL or the eMMC in the image build.
+
+- [ ] **Quiet boot, rounds 2–4 (see `docs/quiet-boot.md`):**
+  - Add `logo.nologo` after `quiet splash` in the default BLS and extlinux
+    entries (leave the verbose entry alone).
+  - Install the `omarchy-duo` Plymouth theme from
+    `scripts/quiet-boot/install-omarchy-duo-theme.sh` and set
+    `Theme=omarchy-duo` in `plymouthd.conf`. This centres the logo on the
+    top screen (DSI-1).
+  - Blank the bottom panel backlight (`serial0-0` / `panel-bottom` only)
+    during the splash: install `duo-bottom-bl`, the udev rule, and the
+    `duo-bottom-bl-off`, `duo-bottom-bl-on`, and `duo-bottom-bl-on-force`
+    units plus the 75s timer. Patch `duo-plymouth-hold` so it restores the
+    backlight after `plymouth quit` and on EXIT/TERM. Never write the top
+    screen's PWM backlight.
+- [ ] **User-side overlay (see `docs/live-user-config.md` and `overlay/alarm/`):**
+  - omarchy-lowerdeck autostart (`duo-lowerdeck.sh`), `lowerdeck.service`,
+    `lowerdeck-watchdog` timer/service, `duo-pin-dsi1` service/script.
+  - `duo-dsi1-menus.lua` plus `require("hypr.duo-dsi1-menus")` in
+    `hyprland.lua`.
+  - `input.lua` cursor: `hide_on_touch = false` and `hide_on_key_press = false`.
+  - After installing voxtype (optional): `voxtype config set osd.enabled false`.
