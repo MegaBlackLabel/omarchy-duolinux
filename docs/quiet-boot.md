@@ -189,3 +189,66 @@ logo on both screens):
 To keep `logo.nologo` but go back to the stock theme only:
 
     sed -i 's/^Theme=.*/Theme=omarchy/' /etc/plymouth/plymouthd.conf
+
+
+## Boot fixes round 4 (.bak-boot4)
+
+The top-screen logo was centred correctly, but the bottom screen (DP-1) still
+showed the large clipped Omarchy logo. Parking the second Plymouth head with
+`Window.SetX/SetY` works under the X11 fake-multi-head renderer (distinct
+offsets) but not on this device's DRM heads, which appear to share one sprite
+origin (each framebuffer starts at 0,0), so the same logo is drawn on both
+panels.
+
+Fix: keep the *bottom* panel backlight at 0 from the moment it appears until
+Hyprland has the display, then restore it.
+
+- Backlight: `/sys/class/backlight/serial0-0` (driver `wl818s-backlight`,
+  consumer `platform:panel-bottom`). The top screen is
+  `/sys/class/backlight/backlight` (pwm-backlight, consumer `mipi-dsi:...`)
+  and is never written.
+- `scripts/quiet-boot/duo-bottom-bl` (`off`/`on`/`status`): saves the current
+  value to `/run/duo-bottom-bl.saved` (default 200) before zeroing; `on` is
+  idempotent.
+- Udev `61-duo-bottom-bl.rules` (`ACTION=="add"` only) and
+  `duo-bottom-bl-off.service` (`Before=plymouth-start.service`) both call `off`.
+- Restore paths: `duo-plymouth-hold` (after `plymouth quit`, and on EXIT/TERM),
+  `duo-bottom-bl-on.service` (`After=duo-plymouth-hold.service`; it will not
+  un-blank while `/run/plymouth/pid` still exists), and a last-resort
+  `duo-bottom-bl-on.timer` at 75s that starts `duo-bottom-bl-on-force.service`
+  (`duo-bottom-bl on force`).
+
+The omarchy-duo theme (top-screen placement) is unchanged.
+
+Verified on the Duo (reboot 2026-12-06 02:34 JST Asia/Tokyo; no further
+reboot). Journal:
+
+- 02:34:00 udev: `duo-bottom-bl off` on `serial0-0`, `actual=0` (top PWM
+  backlight left at 200).
+- 02:34:04 `duo-bottom-bl-off.service` then `plymouth-start`.
+- 02:34:53 hold exited (`timeout` at 45s; Hyprland came up shortly after)
+  with `on ... was=0 target=200 actual=200`. So the bottom backlight stayed
+  0 for the whole splash, then was restored.
+- After login: DSI-1 and DP-1 present, `lowerdeck` active, no plymouthd,
+  both backlights 200.
+
+れいなさん confirmed visually (t253u) that the bottom screen no longer
+shows the logo. A first verification boot had a typo in the hold script
+(`if plymouth_gone();`) and a plymouth `--debug` drop-in that logged to
+tty1; both were removed before this boot.
+
+### Rollback (boot4 only, on the Duo, as root)
+
+    systemctl disable --now duo-bottom-bl-off.service duo-bottom-bl-on.service duo-bottom-bl-on.timer duo-bottom-bl-on-force.service
+    cp /usr/local/sbin/duo-plymouth-hold.bak-boot4 /usr/local/sbin/duo-plymouth-hold
+    rm -f /etc/udev/rules.d/61-duo-bottom-bl.rules
+    rm -f /usr/local/sbin/duo-bottom-bl
+    rm -f /etc/systemd/system/duo-bottom-bl-off.service \
+          /etc/systemd/system/duo-bottom-bl-on.service \
+          /etc/systemd/system/duo-bottom-bl-on-force.service \
+          /etc/systemd/system/duo-bottom-bl-on.timer
+    systemctl daemon-reload
+    udevadm control --reload
+    /usr/local/sbin/duo-bottom-bl on 2>/dev/null || echo 200 > /sys/class/backlight/serial0-0/brightness
+    # Snapshots also at /var/backups/omarchy-duolite/boot4-*/
+

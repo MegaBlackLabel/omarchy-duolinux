@@ -1,0 +1,8 @@
+[Unit]
+Description=Last-resort restore of Duo Lite bottom-screen backlight
+[Timer]
+OnBootSec=75
+AccuracySec=1s
+Unit=duo-bottom-bl-on-force.service
+[Install]
+WantedBy=timers.target

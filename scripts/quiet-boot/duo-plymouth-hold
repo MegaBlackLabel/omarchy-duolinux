@@ -7,6 +7,13 @@ RUNTIME_DIR="/run/user/1000"
 POLL_INTERVAL="0.2"
 TIMEOUT=45
 
+restore_bottom_bl() {
+    /usr/local/sbin/duo-bottom-bl on 2>/dev/null || true
+}
+
+# Restore even if systemd SIGTERMs us on TimeoutStartSec, or the script errors.
+trap restore_bottom_bl EXIT TERM INT
+
 log_and_exit() {
     local reason="$1"
     # Stock plymouth-quit.service is masked: it is Before=multi-user.target
@@ -15,6 +22,9 @@ log_and_exit() {
     if [ "$reason" != "plymouth-gone" ]; then
         /usr/bin/plymouth quit 2>/dev/null || true
     fi
+    # Restore after plymouth has released the displays so the bottom screen
+    # comes up on Hyprland, not on the splash logo.
+    restore_bottom_bl
     logger -t duo-plymouth-hold "exiting: ${reason}" 2>/dev/null || true
     exit 0
 }
