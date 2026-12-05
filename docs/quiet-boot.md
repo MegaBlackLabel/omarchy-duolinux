@@ -128,3 +128,64 @@ and this second reboot confirmed the hold.
 
 The panel itself was not observed over SSH; a visual check is still
 needed (see above).
+
+## Boot fixes round 2 (.bak-boot2)
+
+- **Penguins**: `logo.nologo` added after `quiet splash` in the BLS entry
+  `alarm-duolite.conf` and `extlinux.conf` (kernel has `CONFIG_LOGO=y`, one Tux per CPU = 8).
+  The verbose entry is left untouched.
+- **Logo on both screens / clipped on the bottom**: the Plymouth script plugin draws one
+  canvas (max width x max height) on every head, and the 800px logo overflows the
+  640x480 bottom panel. New theme `omarchy-duo` (`scripts/quiet-boot/install-omarchy-duo-theme.sh`):
+  images are symlinks to the stock Omarchy theme, the script is the stock one plus
+  `park_small_displays()`, which moves every display except the largest one (DSI-1)
+  to x/y=20000 so it only shows the plain background colour. `plymouthd.conf` -> `Theme=omarchy-duo`.
+  No initrd rebuild is needed (plymouthd runs from the rootfs). DP-1 is never disabled,
+  so Hyprland still gets it. If omarchy-settings updates the logo, the symlinks follow;
+  if it changes omarchy.script, rerun the installer script.
+
+### Boot fixes round 3 (.bak-boot3)
+
+After reboot the penguins were gone, but the Omarchy logo appeared on neither
+screen. The cause was not the display-picking math (the first script already
+compared area, and DSI-1 at 1080x1920 is larger than DP-1 at 1280x960). The
+installer rewrote `ScriptFile` by substituting the theme directory only, so it
+pointed at `/usr/share/plymouth/themes/omarchy-duo/omarchy.script`, a path that
+was never installed. Plymouth failed to load the theme and showed a blank
+splash.
+
+The installer now writes `ScriptFile=.../omarchy-duo.script` and also installs
+`omarchy.script` as a symlink to the same file. The script itself now:
+
+- prefers a portrait head (`height > width`, which is DSI-1) and falls back to
+  the largest area
+- centres the logo (and the password/progress widgets) on that head's own
+  X/Y/width/height, not on the combined max canvas
+- parks every other head off-canvas
+- if no head can be identified, leaves the stock layout alone instead of
+  showing nothing
+
+Verified offline with `plymouthd --debug` under Xvfb, the X11 renderer, and
+`PLY_CREATE_FAKE_MULTI_HEAD_SETUP=1` (800x600 + 640x480, both landscape, so
+this exercises the area fallback). The script parsed and ran with no errors.
+The 800x600 head showed the centred 800x188 logo; the 640x480 head was 100%
+background colour. The stock Omarchy theme, by contrast, drew the logo on both
+heads. Not rebooted: a live DRM test would interrupt the running Hyprland
+session.
+
+Snapshot of the broken theme: `/var/backups/omarchy-duolite/boot3-20261206-020706/`
+plus `omarchy-duo.{script,plymouth}.bak-boot3` in the theme directory.
+
+### Rollback (on the Duo, as root)
+
+To restore the pre-boot2 cmdline and the stock Omarchy theme (penguins return,
+logo on both screens):
+
+    cp /etc/plymouth/plymouthd.conf.bak-boot2 /etc/plymouth/plymouthd.conf
+    cp /boot/loader/entries/alarm-duolite.conf.bak-boot2 /boot/loader/entries/alarm-duolite.conf
+    cp /boot/extlinux/extlinux.conf.bak-boot2 /boot/extlinux/extlinux.conf
+    # optional: rm -rf /usr/share/plymouth/themes/omarchy-duo
+
+To keep `logo.nologo` but go back to the stock theme only:
+
+    sed -i 's/^Theme=.*/Theme=omarchy/' /etc/plymouth/plymouthd.conf
