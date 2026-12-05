@@ -30,7 +30,7 @@ Omarchy's beautiful, opinionated Hyprland desktop is what we're bringing to this
 
 ## Status
 
-🚧 Work in progress. Build scripts and docs are coming.
+🚧 Work in progress. See `docs/image-build-todo.md` for items to fold into the next SD image, and `docs/quiet-boot.md` for the Plymouth quiet-boot change applied on the live install.
 
 > ⚠️ This repository does not redistribute vendor firmware blobs. Follow the instructions to obtain them yourself.
 > ⚠️ Do not touch the internal eMMC (Android) unless you know exactly what you are doing and have backups.

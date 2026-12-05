@@ -1,0 +1,16 @@
+[Unit]
+Description=Keep Plymouth splash until Hyprland has the display
+DefaultDependencies=no
+After=plymouth-start.service systemd-user-sessions.service
+# Do not order Before=multi-user.target: getty autologin (and therefore
+# Hyprland) is part of multi-user, and this unit waits for Hyprland.
+Wants=plymouth-start.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/duo-plymouth-hold
+TimeoutStartSec=60
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

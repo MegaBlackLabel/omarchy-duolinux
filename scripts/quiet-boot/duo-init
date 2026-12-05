@@ -1,0 +1,121 @@
+#!/bin/busybox sh
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t proc proc /proc 2>/dev/null
+case " $(cat /proc/cmdline 2>/dev/null) " in
+  *" quiet "*) QUIET=1 ;;
+  *) QUIET=0 ;;
+esac
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm /run /boot /newroot
+mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs tmpfs /run 2>/dev/null
+if [ "$QUIET" != "1" ]; then
+  exec </dev/tty1 >/dev/tty1 2>&1
+fi
+
+LOG=/boot/duo-boot.log
+BOOTMOUNTED=0
+L() {
+  m="duo-init: $*"
+  if [ "$QUIET" != "1" ]; then
+    echo "$m"
+    echo "$m" > /dev/kmsg 2>/dev/null
+  fi
+  if [ "$BOOTMOUNTED" = "1" ]; then echo "$m" >> "$LOG" 2>/dev/null; sync; fi
+}
+
+L "==== start, kernel $(uname -r), pid $$"
+L "cmdline: $(cat /proc/cmdline)"
+L "disks: $(ls /dev/mmcblk* 2>/dev/null | tr '\n' ' ')"
+
+BOOTDEV=""
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  BOOTDEV="$(findfs LABEL=ROCKNIX 2>/dev/null)"
+  [ -n "$BOOTDEV" ] && break
+  BOOTDEV="$(blkid 2>/dev/null | grep -i ROCKNIX | cut -d: -f1)"
+  [ -n "$BOOTDEV" ] && break
+  sleep 1
+done
+L "boot partition: ${BOOTDEV:-not found}"
+if [ -n "$BOOTDEV" ] && mount -t vfat -o rw "$BOOTDEV" /boot 2>/dev/null; then
+  BOOTMOUNTED=1
+  L "boot mounted"
+fi
+
+ROOTDEV=""
+for i in $(seq 1 30); do
+  ROOTDEV="$(findfs LABEL=STORAGE 2>/dev/null)"
+  [ -n "$ROOTDEV" ] && break
+  ROOTDEV="$(blkid 2>/dev/null | grep -i STORAGE | cut -d: -f1)"
+  [ -n "$ROOTDEV" ] && break
+  [ $i = 1 ] && L "waiting for STORAGE..."
+  sleep 1
+done
+L "root partition: ${ROOTDEV:-NOT FOUND after 30s}"
+if [ -z "$ROOTDEV" ]; then
+  L "blkid sees: $(blkid 2>/dev/null | tr '\n' ' ')"
+  L "partitions: $(ls /dev/mmcblk*p* 2>/dev/null | tr '\n' ' ')"
+  L "FAILED: no root, sleeping so the screen stays readable"
+  sleep 99999
+fi
+
+L "mounting $ROOTDEV as ext4"
+if ! mount -t ext4 -o rw "$ROOTDEV" /newroot; then
+  L "FAILED: cannot mount $ROOTDEV"
+  sleep 99999
+fi
+L "rootfs top level: $(ls /newroot 2>/dev/null | tr '\n' ' ')"
+L "kernel modules dir present: $([ -d /newroot/lib/modules/$(uname -r) ] && echo YES || echo NO)"
+L "----- /etc/fstab -----"
+while read -r line; do L "fstab| $line"; done < /newroot/etc/fstab 2>/dev/null
+L "----------------------"
+
+if [ ! -x /newroot/sbin/init ] && [ ! -x /newroot/usr/lib/systemd/systemd ] && [ ! -x /newroot/lib/systemd/systemd ]; then
+  L "FAILED: no init found on the rootfs"
+  sleep 99999
+fi
+
+L "OK - rootfs verified"
+
+# Apply the modification overlay from the boot partition, so future changes are
+# a small FAT write instead of rewriting the whole root filesystem.
+OV=/boot/duolinux-overlay
+if [ -d "$OV" ]; then
+  L "applying overlay"
+  cp -a "$OV/." /newroot/ 2>/dev/null
+  chmod 755 /newroot/usr/local/bin/duo-* 2>/dev/null
+  chmod 644 /newroot/etc/systemd/system/duo-*.service 2>/dev/null
+  chmod 644 /newroot/usr/lib/systemd/system/qrtr-ns.service /newroot/usr/lib/systemd/system/rmtfs.service /newroot/usr/lib/systemd/system/tqftpserv.service 2>/dev/null
+  chmod 644 /newroot/etc/systemd/system/rmtfs.service.d/10-order.conf /newroot/etc/systemd/system/tqftpserv.service.d/10-order.conf 2>/dev/null
+  chmod 644 /newroot/etc/NetworkManager/conf.d/99-usb0.conf 2>/dev/null
+  chmod 755 /newroot/usr/local/bin/duo-usb-gadget /newroot/usr/local/bin/duo-diag 2>/dev/null
+  mkdir -p /newroot/home/duo/.ssh
+  chmod 700 /newroot/home/duo/.ssh 2>/dev/null
+  chmod 600 /newroot/home/duo/.ssh/authorized_keys 2>/dev/null
+  chown -R 1000:1000 /newroot/home/duo/.ssh 2>/dev/null
+  mkdir -p /newroot/etc/systemd/system/multi-user.target.wants
+  if [ -f "$OV/ENABLE" ]; then
+    for u in $(cat "$OV/ENABLE"); do
+      tgt=""
+      if [ -f "/newroot/etc/systemd/system/$u" ]; then tgt="/etc/systemd/system/$u"; fi
+      if [ -z "$tgt" ] && [ -f "/newroot/usr/lib/systemd/system/$u" ]; then tgt="/usr/lib/systemd/system/$u"; fi
+      if [ -z "$tgt" ] && [ -f "/newroot/lib/systemd/system/$u" ]; then tgt="/lib/systemd/system/$u"; fi
+      if [ -n "$tgt" ]; then
+        ln -sf "$tgt" "/newroot/etc/systemd/system/multi-user.target.wants/$u" 2>/dev/null
+      fi
+      L "enable $u -> ${tgt:-not-found}"
+    done
+  fi
+  L "overlay applied"
+else
+  L "no overlay directory on the boot partition"
+fi
+mkdir -p /newroot/proc /newroot/sys /newroot/dev /newroot/run
+mount --move /proc /newroot/proc 2>/dev/null
+mount --move /sys /newroot/sys 2>/dev/null
+mount --move /dev /newroot/dev 2>/dev/null
+[ "$BOOTMOUNTED" = "1" ] && umount /boot 2>/dev/null
+L "switch_root now"
+exec switch_root /newroot /sbin/init
