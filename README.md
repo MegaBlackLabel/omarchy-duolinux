@@ -14,11 +14,19 @@ Omarchy's beautiful, opinionated Hyprland desktop is what we're bringing to this
 
 そして [Omarchy](https://github.com/omacom/omarchy) を生み出した David Heinemeier Hansson（DHH）さんにも、最大限の敬意と感謝を。この小さな2画面機で、あの美しい Hyprland 環境を動かしたい、というのがこのプロジェクトの出発点です。
 
-## What this is
+## Features / 機能
 
-- Arch Linux ARM rootfs + duolinux kernel/DTB, SD boot via OpenABL
-- Omarchy (Hyprland) on the top screen (DSI-1) and bottom screen (DP-1), with per-panel touch mapping
-- Bottom-screen on-screen keyboard (see [omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck))
+- **Dual-screen Omarchy:** Hyprland on the top screen (DSI-1) and the bottom screen (DP-1), with per-panel touch mapping.
+- **Android stays untouched:** Android on the internal eMMC is left as it is. Linux boots from the SD card via OpenABL.
+- **Arch Linux ARM rootfs:** duolinux kernel and DTB underneath a normal Arch userland.
+- **Bottom-screen keyboard:** wvkbd for now; [omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck) is in development, adding Japanese input via fcitx5 + Mozc and a trackpad mode.
+- **Quiet fan:** a drop-in DTB with a gentler curve — cooling-levels `0 40 60 85 110 140 191`, trips 50/55/62/70/80/85 °C, fan off at idle below 50 °C instead of stock 45 °C at pwm 102 (~8900 rpm). Passive 95 °C and critical 115 °C are unchanged. The stock DTB is kept as `.dtb.stock`; restore it from the SD card's FAT partition to revert.
+
+- **2画面の Omarchy:** 上画面（DSI-1）と下画面（DP-1）で Hyprland を動かし、パネルごとにタッチをマッピング。
+- **Android はそのまま:** 内蔵 eMMC の Android には触れず、Linux は SD カードから OpenABL 経由で起動。
+- **Arch Linux ARM rootfs:** ベースは Arch Linux ARM、カーネルと DTB は duolinux のもの。
+- **下画面キーボード:** 現状は wvkbd。[omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck) を開発中で、fcitx5 + Mozc による日本語入力とトラックパッドモード付き。
+- **静音ファン:** より緩やかなカーブにした差し替え用 DTB — cooling-levels `0 40 60 85 110 140 191`、trips 50/55/62/70/80/85 °C、アイドル時 50 °C 未満でファン停止（純正は 45 °C・pwm 102・約 8900 rpm）。passive 95 °C と critical 115 °C は変更なし。純正 DTB は `.dtb.stock` として保持し、SD カードの FAT パーティションから復元可能。
 
 ## Status
 
