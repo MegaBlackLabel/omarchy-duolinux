@@ -49,7 +49,7 @@
 - [x] Hide キー / SIGUSR による表示切替（SIGUSR1=表示, SIGUSR2=非表示）。入力メソッド連動の自動表示は未実装（lowerdeck `docs/STATUS.md`）
 - [x] 右上の Wi-Fi / Display パネルを開くと Deck が落ちる問題: restack 後の Configure 前にフレームを present して `layerSurface was not configured, but a buffer was attached` になっていた。restack 中は描画を止め、Configure 後に再描画（2026-12-06 23:40 JST、パネル開閉5回で NRestarts 0）
 - [x] Deck UI: 起動時 Pad モード、ヒント `tap: click 2F: scr 3F: r-click`、Pad 押下グロー削除、Pad の ⌨ を ✕ の左、Keys の右上に Pad へ戻るトラックパッドアイコン（nf-md-trackpad）（2026-12-06 23:46 JST、uinput でモード遷移を検証）
-- [x] Deck UI 2: Pad の ⌨ を ✕ の上、Tile で現在レイアウト表示＋切替（DSI-1 にフォーカスしてから toggle）、Proxy アイコン削除、キー文字 18/13px、Keys/Pad の丸ボタン同サイズ、ワークスペース 1–5 を枠付きボタン化、「あ」キーが fcitx5 状態で あ/en（2026-12-07 00:55 JST、core 106 tests＋uinput 検証）
+- [x] Deck UI 2: Pad の ⌨ を ✕ の上・Mic/設定/✕ を両モード同座標、戻るボタンを歯車の設定（omarchy.menu setup）に変更、Tile で現在レイアウト表示＋切替（DSI-1 にフォーカスしてから toggle）、Proxy アイコン削除、キー文字 20/14px、Keys/Pad の丸ボタン同サイズ、ワークスペース 1–5 を枠付きボタン化、Tile はアイコン表示（Lucide 相当の Nerd Font 代替）、「あ」キーが fcitx5 状態で あ/en（2026-12-07 00:55 JST、core 108 tests＋uinput 検証）
 - [x] パネルを開いたときの Deck blink: Omarchy の dismiss twin を DP-1 に出さない（`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`、`omarchy-restart-shell`）。2026-12-07 00:30 JST に適用、restack 0 を確認
 - [x] Omarchy のテキストサイズ 16px（`overlay/alarm/.config/omarchy/shell.toml`、`omarchy-display-text-size 16`）
 - [x] テーマのホットリロード（`ThemeWatcher`、1秒ポーリング、再起動不要）。2026-12-06 23:12 JST にライブへデプロイし、`omarchy-theme-set` の切替で同一 pid のまま再描画を確認（lowerdeck `docs/STATUS.md`）
