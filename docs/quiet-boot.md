@@ -78,7 +78,7 @@ The DTB was not modified
 ## Rollback
 
 If the device does not come back over SSH within about 5 minutes, take the
-SD card to another machine (mbl-k12 is fine), mount partition 1 (FAT,
+SD card to another machine (k12 is fine), mount partition 1 (FAT,
 label `ROCKNIX`), and restore the `.bak-quietboot` files:
 
 ```
@@ -232,7 +232,7 @@ reboot). Journal:
 - After login: DSI-1 and DP-1 present, `duodeck` active, no plymouthd,
   both backlights 200.
 
-れいなさん confirmed visually (t253u) that the bottom screen no longer
+開発者 confirmed visually (t253u) that the bottom screen no longer
 shows the logo. A first verification boot had a typo in the hold script
 (`if plymouth_gone();`) and a plymouth `--debug` drop-in that logged to
 tty1; both were removed before this boot.

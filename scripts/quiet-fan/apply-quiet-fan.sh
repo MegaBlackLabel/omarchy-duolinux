@@ -4,10 +4,10 @@
 # Does not reboot. Never touches eMMC (mmcblk1).
 set -euo pipefail
 if [ "${APPLY_QUIET_FAN:-}" != "yes" ]; then
-  echo "Refusing: set APPLY_QUIET_FAN=yes after れいなさん explicitly approves the SD /boot write."
+  echo "Refusing: set APPLY_QUIET_FAN=yes after 開発者 explicitly approves the SD /boot write."
   echo "See APPLY-AND-RECOVERY.md for the exact commands."
   exit 2
 fi
 echo "This wrapper is a reminder only. Use the command blocks in APPLY-AND-RECOVERY.md"
-echo "so the DTB is streamed through mbl-zx01 and hashed at each step."
+echo "so the DTB is streamed through zx01 and hashed at each step."
 exit 2

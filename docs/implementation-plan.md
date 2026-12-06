@@ -7,7 +7,7 @@
 
 ## 起動 / OpenABL / SD イメージ
 
-- [x] れいなさんが OpenABL を書き込み、SD から Linux を起動できる（エージェントは ABL を触らない）
+- [x] 開発者が OpenABL を書き込み、SD から Linux を起動できる（エージェントは ABL を触らない）
 - [x] 起動操作を記録した: 電源オフから Vol− 押しながら電源 ON で OpenABL メニュー、Vol+ 押しながら電源 ON で Android
 - [x] Android は内蔵 eMMC（`mmcblk1`）のまま。Linux は SD（`mmcblk0`、p1 `ROCKNIX` / p2 `STORAGE`）
 - [x] duolinux v0.1.0 を参照に、box 上で Stage B（Arch Linux ARM + duolinux カーネル）イメージをビルドした。スクリプトと system overlay は `image-build/`。成果物（`.img` / `.xz` / `.bmap`）は git に入れず、box の `/workspace/duolite-sd/work/` に sha256 付きで残してある（`image-build/README.md`）
@@ -70,7 +70,7 @@
 
 ## 省電力
 
-- [ ] 未着手。れいなさんが項目を選ぶのを待っている。候補: 明るさ、アイドル減光、スクリーンセーバー、ブラー / アニメーション、CPU cap、Wi-Fi powersave、バーモジュール、Bluetooth
+- [ ] 未着手。開発者が項目を選ぶのを待っている。候補: 明るさ、アイドル減光、スクリーンセーバー、ブラー / アニメーション、CPU cap、Wi-Fi powersave、バーモジュール、Bluetooth
 
 ## イメージ再ビルド
 
@@ -92,7 +92,7 @@
 - [x] omarchy-duolinux にライブユーザー overlay を追加（`d9dee04`）し、タッチ割り当てと pro-audio を追記（`4c215ac`）
 - [x] `docs/live-user-config.md` に、duodeck / watchdog は autostart が start すること、タッチ割り当て、オーディオファイルを記載
 - [x] 他の AI が続きをできるように `AGENTS.md`、本計画、`image-build/` のスクリプトと資料をリポジトリへ入れる（2026-12-06）
-- [x] 許可された zx01 の `/home/megablacklabel/develop/omarchy-duolinux` にリポジトリを置く（同じ作業）
+- [x] 許可された zx01 の `~/develop/omarchy-duolinux` にリポジトリを置く（同じ作業）
 - [ ] 音声（voxtype）のエンドツーエンド試験は保留。入れるなら `voxtype config set osd.enabled false`（ライブ設定は機内パスを含むことがあるのでイメージにコピーしない）
 
-フラッシュ・実機の boot 変更・残骸ファイルの削除は、いずれもれいなさんの明示許可のあと。
+フラッシュ・実機の boot 変更・残骸ファイルの削除は、いずれも開発者の明示許可のあと。

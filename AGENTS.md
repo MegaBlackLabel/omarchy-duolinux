@@ -1,6 +1,6 @@
 # AGENTS.md — omarchy-duolinux
 
-短い日本語まとめ: このリポジトリは Retroid Pocket Duo Lite で Omarchy（Hyprland）を SD 起動するための作業場所です。Android は内蔵 eMMC のまま、Linux は OpenABL 経由で SD から起動します。下画面キーボードは別リポジトリ [omarchy-duodeck](https://github.com/MegaBlackLabel/omarchy-duodeck) です。実機の ABL / eMMC（`mmcblk1`）への書き込み、および Hypr 設定・autostart・起動系の変更は、バックアップと復旧手段を確認したうえで、所有者（れいなさん）の明示許可が必要です。実施計画のチェックリストは `docs/implementation-plan.md`、ライブユーザー設定は `docs/live-user-config.md`、静音起動は `docs/quiet-boot.md` です。パスワード・鍵・トークンは書かないでください。
+短い日本語まとめ: このリポジトリは Retroid Pocket Duo Lite で Omarchy（Hyprland）を SD 起動するための作業場所です。Android は内蔵 eMMC のまま、Linux は OpenABL 経由で SD から起動します。下画面キーボードは別リポジトリ [omarchy-duodeck](https://github.com/MegaBlackLabel/omarchy-duodeck) です。実機の ABL / eMMC（`mmcblk1`）への書き込み、および Hypr 設定・autostart・起動系の変更は、バックアップと復旧手段を確認したうえで、所有者（開発者）の明示許可が必要です。実施計画のチェックリストは `docs/implementation-plan.md`、ライブユーザー設定は `docs/live-user-config.md`、静音起動は `docs/quiet-boot.md` です。パスワード・鍵・トークンは書かないでください。
 
 This file is for other agents (Claude Code, Codex, Cursor, etc.) continuing the project. Facts below are from this repo, the sibling duodeck repo, the 2026-12-06 live check, and the recorded work notes. Do not invent missing values.
 
@@ -45,22 +45,56 @@ Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 ## Device access
 
-Typical hop (dev host **mbl-zx01**, user `megablacklabel` — do **not** probe other usernames, zx01 has fail2ban):
+Typical hop (dev host **zx01**, the developer's login — do **not** probe other usernames, zx01 has fail2ban):
 
 ```
-ssh -o ConnectTimeout=60 mbl-zx01 'ssh -o BatchMode=yes alarm@100.73.141.10 bash -s' < script
+ssh -o ConnectTimeout=60 zx01 'ssh -o BatchMode=yes alarm@100.73.141.10 bash -s' < script
 ```
 
 - Duo Lite on Tailscale: `100.73.141.10` (hostname `duo-lite` / `duolite`). User `alarm`. `sudo -n` works on the live install.
-- mbl-zx01 on Tailscale: `100.67.19.52`.
+- zx01 on Tailscale: `100.67.19.52`.
 - LAN Wi-Fi fallback used in this project: `192.168.1.231`.
 - USB gadget fallback: device `10.55.0.1`, PC side `10.55.0.2/24` (the Stage B image overlay’s sshd listens only on `10.55.0.1`; the live install also has Tailscale / Wi-Fi access).
 
 These addresses are private LAN / tailnet only. Never add passwords, SSH private keys, API tokens, or `OPENCODE_GO_API_KEY` to the repo or to chat.
 
-The owner often works from **mbl-k12**. A checkout for other agents was requested at `/home/megablacklabel/develop/omarchy-duolinux` on mbl-zx01. Confirm before writing anywhere else on zx01 or on mbl-macbook.
+The owner often works from **k12**. A checkout for other agents was requested at `~/develop/omarchy-duolinux` on zx01. Confirm before writing anywhere else on zx01 or on macbook.
 
 If a box → zx01 SSH hop is wedged, the box uses userspace tailscaled (`/home/box/tailscale/tailscaled --tun=userspace-networking` with state under `/home/box/tailscale-state/`). Restart that daemon only on the box, not on zx01, and only if needed.
+
+## Build environment
+
+Build on the Ubuntu dev host (**zx01**), not on the Duo. The Duo only
+receives the finished binary.
+
+- Installed 2026-12-07: `build-essential`, `pkg-config`, `gcc-aarch64-linux-gnu`,
+  `g++-aarch64-linux-gnu`, and arm64 multiarch dev libs (wayland, xkbcommon /
+  xkbcommon-x11, fontconfig, freetype, expat, X11 / xcb / xcursor / xrandr / xi /
+  xinerama, drm, gbm, egl / gl, vulkan), plus rustup 1.100.0 with the
+  `aarch64-unknown-linux-gnu` target. The arm64 packages come from
+  `/etc/apt/sources.list.d/ubuntu-ports.sources` (`resolute`).
+- Checkout: `~/develop/omarchy-duodeck`.
+- Build:
+
+  ```bash
+  cd ~/develop/omarchy-duodeck
+  unset RUSTUP_TOOLCHAIN   # an inherited 1.99.1 overrides rust-toolchain.toml
+  export PKG_CONFIG_ALLOW_CROSS=1
+  export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig
+  cargo test -p duodeck-core                                  # native, fast
+  cargo build --release --target aarch64-unknown-linux-gnu -p duodeck
+  ```
+
+- Deploy:
+
+  ```bash
+  scp target/aarch64-unknown-linux-gnu/release/duodeck \
+    alarm@100.73.141.10:~/.local/bin/duodeck
+  ssh alarm@100.73.141.10 'systemctl --user restart duodeck.service'
+  ```
+
+- The rustup install in the Duo's home (`~/.cargo`, `~/.rustup`) is a fallback;
+  prefer the dev host so the Duo's CPU stays free.
 
 ## Live config and rollback
 
@@ -94,7 +128,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 
 - **No ABL / OpenABL rewrite, and no eMMC (`mmcblk1`) writes**, without a confirmed backup, a recovery path, and **explicit owner approval**. Moving the install to eMMC would wipe Android. The owner handles OpenABL; agents do not flash it.
 - **Ask before changing** Hyprland config, autostart, or boot files on the device, unless the owner already asked for that specific fix.
-- Confirm before changing anything on **mbl-zx01** or **mbl-macbook**, except the zx01 path the owner already authorized.
+- Confirm before changing anything on **zx01** or **macbook**, except the zx01 path the owner already authorized.
 - Do not guess usernames on zx01 (fail2ban).
 - Do not touch eMMC even when an SD path looks similar (`mmcblk0` is the SD card: p1 `ROCKNIX` FAT `/boot`, p2 `STORAGE` root). Quiet-fan / quiet-boot writes, when approved, target the SD boot partition only.
 - Never commit or print passwords, private keys, or API tokens. Default first-boot credentials are not recorded in this repo; the live `alarm` password was changed on first login.

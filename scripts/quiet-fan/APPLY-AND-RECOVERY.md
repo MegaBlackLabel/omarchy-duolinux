@@ -9,11 +9,11 @@
 > The "PREPARED ONLY" status below is stale on that point. Still get
 > explicit owner approval before any further `/boot` write.
 
-Status: PREPARED ONLY. Do not run the apply steps until れいなさん explicitly
+Status: PREPARED ONLY. Do not run the apply steps until 開発者 explicitly
 approves writing the SD boot partition (`/boot`, mmcblk0p1, label ROCKNIX).
 
 Never touch eMMC (`mmcblk1`, Android, ABL, mmcblk1p88, etc.).
-Never write files onto mbl-zx01's disk; stream through it.
+Never write files onto zx01's disk; stream through it.
 Do not auto-reboot; confirm after the copy verifies.
 
 ## What changes
@@ -51,16 +51,16 @@ Box paths:
    - FAT `/boot`: `dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock`
    - ext4 `/` (STORAGE, mmcblk0p2): `/var/backups/omarchy-duolinux/sm6125-retroid-pocket-duo-lite.dtb.stock`
 3. Verify both backups hash to the stock sha256 above.
-4. Optionally also copy the stock and quiet blobs off to mbl-k12 after this.
+4. Optionally also copy the stock and quiet blobs off to k12 after this.
 
 ## Exact apply commands (after backup verifies)
 
 From the box. Stop after each lettered step if a hash does not match.
-Do not reboot until れいなさん confirms the install hash.
+Do not reboot until 開発者 confirms the install hash.
 
 ### A. On-device backup + hash gate
 
-    ssh -o ConnectTimeout=40 mbl-zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
+    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
     set -euo pipefail
     SRC=/boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
     STOCK_HASH=c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9
@@ -81,7 +81,7 @@ Do not reboot until れいなさん confirms the install hash.
 
 ### B. Stream the new DTB through zx01 (no zx01 disk write) into /tmp on STORAGE
 
-    ssh -o ConnectTimeout=40 mbl-zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 "sudo -n tee /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb >/dev/null && sudo -n sha256sum /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb"' \
+    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 "sudo -n tee /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb >/dev/null && sudo -n sha256sum /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb"' \
       < /workspace/duolite-sd/quiet-fan/artifacts/sm6125-retroid-pocket-duo-lite-quiet.dtb
 
 Expect:
@@ -90,7 +90,7 @@ Expect:
 
 ### C. Install onto the FAT boot partition (still no reboot)
 
-    ssh -o ConnectTimeout=40 mbl-zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
+    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
     set -euo pipefail
     NEW_HASH=3180ef29f6ef2e66d60b77b75d774d6f91825e894484842e4d26503e1d8cb0a0
     STOCK_HASH=c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9
@@ -108,7 +108,7 @@ Expect:
     rm -f /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb
     sha256sum /boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb \
       /boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock
-    echo INSTALL_OK — reboot only after れいなさん confirms
+    echo INSTALL_OK — reboot only after 開発者 confirms
     ENDREMOTE
 
 After reboot, expect:
@@ -125,7 +125,7 @@ OpenABL itself does not need this DTB to show its menu. Android on eMMC is untou
 1. Fastest: hold **Vol+** at power-on. OpenABL boots Android even if Boot mode is Linux.
 2. Restore the DTB on a PC (preferred):
    - Power off, remove the microSD.
-   - On mbl-k12 (or any PC), mount partition 1 (FAT32, label ROCKNIX, 512 MiB).
+   - On k12 (or any PC), mount partition 1 (FAT32, label ROCKNIX, 512 MiB).
    - Copy `dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock` over
      `dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb`
      (or copy the box file `.../backups/sm6125-retroid-pocket-duo-lite.dtb.stock`).
