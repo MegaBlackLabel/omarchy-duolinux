@@ -39,7 +39,7 @@ This repository: https://github.com/MegaBlackLabel/omarchy-duolinux
 Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 - On-screen keyboard + trackpad for the lower screen (GPUI layer-shell, virtual-keyboard, fcitx5 + Mozc candidate bar).
-- Current `origin/main` at handoff: `1e71cf3` (“Rename the app to duodeck”).
+- Current `origin/main` at handoff: `e616cf1` (“Build on the Ubuntu dev host and drop personal identifiers”).
 - Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-07 02:44 JST) sha256 `be18eca6844d98fffcd9a5fb45d1f5341fbd1155b8214840474558500c069e94`, renamed from lowerdeck (units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`). The previous app is kept as `~/.local/bin/lowerdeck.bak-rename` with its units/autostart/log as `.bak-rename`.
 - The duodeck binary is **not** shipped in omarchy-duolinux; build it from omarchy-duodeck and install to `~/.local/bin/duodeck`.
 
