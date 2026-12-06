@@ -1,0 +1,175 @@
+#!/bin/sh
+# /usr/local/bin/duo-diag
+# Write a plain-text hardware report to the FAT ROCKNIX boot partition.
+# Run by a systemd oneshot ~30s after boot, as root, every boot.
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+BOOT=
+MOUNTED=0
+
+if command -v mountpoint >/dev/null 2>&1 && mountpoint -q /boot 2>/dev/null; then
+  FT=$(findmnt -n -o FSTYPE /boot 2>/dev/null)
+  if [ "$FT" = "vfat" ]; then BOOT=/boot; fi
+fi
+
+if [ -z "$BOOT" ]; then
+  DEV=
+  if command -v blkid >/dev/null 2>&1; then
+    DEV=$(blkid -L ROCKNIX 2>/dev/null)
+  fi
+  if [ -n "$DEV" ]; then
+    mkdir -p /run/duo-diag-boot
+    if mount -t vfat "$DEV" /run/duo-diag-boot 2>/dev/null; then
+      BOOT=/run/duo-diag-boot
+      MOUNTED=1
+    fi
+  fi
+fi
+
+if [ -z "$BOOT" ]; then
+  echo "duo-diag: ROCKNIX boot partition not found" >&2
+  exit 0
+fi
+
+OUTDIR="$BOOT/duo-diag"
+mkdir -p "$OUTDIR"
+
+TS=$(date +%Y%m%d-%H%M%S)
+OUT="$OUTDIR/diag-$TS.txt"
+: > "$OUT"
+
+sect() { echo "=== $*" >> "$OUT"; }
+
+sect date
+date >> "$OUT" 2>&1 || true
+
+sect uname
+uname -a >> "$OUT" 2>&1 || true
+
+sect cmdline
+cat /proc/cmdline >> "$OUT" 2>&1 || true
+
+sect uptime
+uptime >> "$OUT" 2>&1 || true
+
+sect model
+if [ -r /sys/firmware/devicetree/base/model ]; then
+  { tr -d '\0' < /sys/firmware/devicetree/base/model; echo; } >> "$OUT" 2>&1 || true
+fi
+
+sect efi
+ls /sys/firmware/efi >> "$OUT" 2>&1 || true
+if [ -r /sys/firmware/efi/esrt/entries/entry0/fw_version ]; then
+  cat /sys/firmware/efi/esrt/entries/entry0/fw_version >> "$OUT" 2>&1 || true
+  echo >> "$OUT"
+fi
+
+sect failed-units
+systemctl --failed --no-pager >> "$OUT" 2>&1 || true
+
+sect key-units
+{ systemctl status --no-pager qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget NetworkManager sshd 2>&1 | head -120; } >> "$OUT" 2>&1 || true
+
+sect lsblk
+lsblk -f >> "$OUT" 2>&1 || true
+
+sect df
+df -h >> "$OUT" 2>&1 || true
+
+sect free
+free -m >> "$OUT" 2>&1 || true
+
+sect lsmod
+{ lsmod 2>&1 | head -80; } >> "$OUT" 2>&1 || true
+
+sect ip
+ip -br addr >> "$OUT" 2>&1 || true
+
+sect rfkill
+rfkill list >> "$OUT" 2>&1 || true
+
+sect nmcli-dev
+nmcli -t dev status >> "$OUT" 2>&1 || true
+
+sect nmcli-radio
+nmcli -t radio all >> "$OUT" 2>&1 || true
+
+sect remoteproc
+for r in /sys/class/remoteproc/*; do
+  [ -e "$r" ] || continue
+  n=$(basename "$r")
+  nm=$(cat "$r/name"     2>/dev/null)
+  st=$(cat "$r/state"    2>/dev/null)
+  fw=$(cat "$r/firmware" 2>/dev/null)
+  echo "$n name=$nm state=$st firmware=$fw" >> "$OUT"
+done
+
+sect drm
+for c in /sys/class/drm/card*-*; do
+  [ -e "$c" ] || continue
+  n=$(basename "$c")
+  st=$(cat "$c/status"  2>/dev/null)
+  en=$(cat "$c/enabled" 2>/dev/null)
+  md=$(tr '\n' ',' < "$c/modes" 2>/dev/null | sed 's/,$//')
+  echo "$n status=$st enabled=$en modes=$md" >> "$OUT"
+done
+
+sect dri
+ls /dev/dri >> "$OUT" 2>&1 || true
+
+sect input
+for e in /dev/input/event*; do
+  [ -e "$e" ] || continue
+  b=$(basename "$e")
+  nm=$(cat "/sys/class/input/$b/device/name" 2>/dev/null)
+  echo "$e name=$nm" >> "$OUT"
+done
+
+sect battery
+for p in /sys/class/power_supply/*; do
+  [ -e "$p" ] || continue
+  n=$(basename "$p")
+  ty=$(cat "$p/type"         2>/dev/null)
+  st=$(cat "$p/status"       2>/dev/null)
+  cap=$(cat "$p/capacity"    2>/dev/null)
+  v=$(cat "$p/voltage_now"   2>/dev/null)
+  echo "$n type=$ty status=$st capacity=$cap voltage_now=$v" >> "$OUT"
+done
+
+sect thermal
+i=0
+for t in /sys/class/thermal/thermal_zone*; do
+  [ -e "$t" ] || continue
+  i=$((i+1))
+  [ "$i" -gt 20 ] && break
+  ty=$(cat "$t/type" 2>/dev/null)
+  tp=$(cat "$t/temp" 2>/dev/null)
+  echo "$(basename "$t") type=$ty temp=$tp" >> "$OUT"
+done
+
+sect bluetooth
+{ timeout 5 bluetoothctl list; } >> "$OUT" 2>&1 || true
+
+sect journal-warn
+{ journalctl -b -p warning --no-pager 2>&1 | tail -200; } >> "$OUT" 2>&1 || true
+
+sect dmesg-filter
+{ dmesg 2>&1 | grep -iE "ath10k|wcn|rproc|remoteproc|qmi|wlfw|dsi|panel|dpu|msm|adreno|a6xx|gpu|usb|dwc3|bluetooth|hci|firmware|error|fail" 2>&1 | tail -300; } >> "$OUT" 2>&1 || true
+
+sync
+
+cp -f "$OUT" "$OUTDIR/latest.txt" 2>/dev/null || true
+
+ls -1t "$OUTDIR"/diag-*.txt 2>/dev/null | tail -n +11 | while IFS= read -r f; do
+  rm -f "$f" 2>/dev/null
+done
+
+sync
+
+if [ "$MOUNTED" = "1" ]; then
+  umount /run/duo-diag-boot 2>/dev/null || true
+fi
+
+exit 0

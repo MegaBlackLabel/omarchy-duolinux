@@ -1,0 +1,79 @@
+/dts-v1/;
+/plugin/;
+
+/*
+ * Omarchy-duolite quiet fan curve for the Retroid Pocket Duo Lite.
+ *
+ * Merged at build time into sm6125-retroid-pocket-duo-lite.dtb.
+ * OpenABL currently parses but does NOT apply boot-time overlays
+ * ("devicetree overlays aren't applied yet; ignoring"), so this
+ * cannot be loaded as a runtime FDTOVERLAYS / devicetree-overlay.
+ *
+ * cooling-levels: 0 40 60 85 110 140 191  (was 0 102 125 140 154 169 191)
+ * fan-active trips on the four big-core zones only:
+ *   50/55/62/70/80/85 C  (was 45/50/60/70/80/85)
+ *   hysteresis unchanged (5/5/5/5/5/2 C)
+ * Passive 95 C and critical 115 C are left alone.
+ */
+
+/ {
+	fragment@0 {
+		target-path = "/fan";
+		__overlay__ {
+			cooling-levels = <0 40 60 85 110 140 191>;
+		};
+	};
+
+	/* Only the first three trips move; 70/80/85 stay put. */
+	fragment@10 {
+		target-path = "/thermal-zones/cpu-1-0-thermal/trips/fan-active0";
+		__overlay__ { temperature = <50000>; };
+	};
+	fragment@11 {
+		target-path = "/thermal-zones/cpu-1-0-thermal/trips/fan-active1";
+		__overlay__ { temperature = <55000>; };
+	};
+	fragment@12 {
+		target-path = "/thermal-zones/cpu-1-0-thermal/trips/fan-active2";
+		__overlay__ { temperature = <62000>; };
+	};
+
+	fragment@20 {
+		target-path = "/thermal-zones/cpu-1-1-thermal/trips/fan-active0";
+		__overlay__ { temperature = <50000>; };
+	};
+	fragment@21 {
+		target-path = "/thermal-zones/cpu-1-1-thermal/trips/fan-active1";
+		__overlay__ { temperature = <55000>; };
+	};
+	fragment@22 {
+		target-path = "/thermal-zones/cpu-1-1-thermal/trips/fan-active2";
+		__overlay__ { temperature = <62000>; };
+	};
+
+	fragment@30 {
+		target-path = "/thermal-zones/cpu-1-2-thermal/trips/fan-active0";
+		__overlay__ { temperature = <50000>; };
+	};
+	fragment@31 {
+		target-path = "/thermal-zones/cpu-1-2-thermal/trips/fan-active1";
+		__overlay__ { temperature = <55000>; };
+	};
+	fragment@32 {
+		target-path = "/thermal-zones/cpu-1-2-thermal/trips/fan-active2";
+		__overlay__ { temperature = <62000>; };
+	};
+
+	fragment@40 {
+		target-path = "/thermal-zones/cpu-1-3-thermal/trips/fan-active0";
+		__overlay__ { temperature = <50000>; };
+	};
+	fragment@41 {
+		target-path = "/thermal-zones/cpu-1-3-thermal/trips/fan-active1";
+		__overlay__ { temperature = <55000>; };
+	};
+	fragment@42 {
+		target-path = "/thermal-zones/cpu-1-3-thermal/trips/fan-active2";
+		__overlay__ { temperature = <62000>; };
+	};
+};

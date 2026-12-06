@@ -1,0 +1,13 @@
+[Unit]
+Description=Duo Lite first boot: grow root filesystem to fill the SD card
+After=local-fs.target
+ConditionPathExists=!/var/lib/duo/firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/duo-firstboot
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

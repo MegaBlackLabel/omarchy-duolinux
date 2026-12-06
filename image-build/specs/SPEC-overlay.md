@@ -1,0 +1,15 @@
+Write two POSIX/bash scripts for an Arch Linux ARM system on a Retroid Pocket Duo Lite (Qualcomm SM6125, booted from microSD: boot FAT partition label ROCKNIX, root ext4 label STORAGE). Output exactly two ```bash code blocks, first `duo-firstboot`, then `duo-diag`, no explanation.
+
+1) /usr/local/bin/duo-firstboot (bash, run once by a systemd oneshot as root, guarded by ConditionPathExists=!/var/lib/duo/firstboot.done):
+ - log everything to /var/log/duo-firstboot.log (exec >>log 2>&1), timestamp lines.
+ - find root source with `findmnt -n -o SOURCE /`; derive disk + partition number robustly for both /dev/mmcblk1p2 and /dev/sdX2 forms (use lsblk -no PKNAME and /sys/class/block/<part>/partition). Safety: ONLY grow if the root filesystem LABEL (blkid -s LABEL -o value) is STORAGE and the disk is not the one containing a partition labelled "userdata" or "super" (check `lsblk -o PARTLABEL -nr /dev/$disk`); otherwise skip and log.
+ - first `sgdisk -e /dev/$disk` (move GPT backup header to end of a larger card; ignore failure), `partprobe` / `partx -u` ignoring failure, then `growpart /dev/$disk $partnum` (exit 1 NOCHANGE is ok), then `resize2fs $rootsrc`.
+ - `systemd-machine-id-setup` if /etc/machine-id is empty.
+ - mkdir -p /var/lib/duo; touch /var/lib/duo/firstboot.done; sync.
+
+2) /usr/local/bin/duo-diag (sh; run as root by a oneshot ~30s after boot on every boot): writes a plain text hardware report to the FAT boot partition so the user can read it on a PC without network.
+ - mount: if /boot is already a mountpoint (mountpoint -q /boot) and vfat, use /boot; else mkdir /run/duo-diag-boot and mount LABEL=ROCKNIX (via `mount -t vfat "$(blkid -L ROCKNIX)" ...`) and remember to unmount at the end.
+ - output file: duo-diag/diag-<YYYYmmdd-HHMMSS>.txt plus a copy as duo-diag/latest.txt; keep only newest 10 diag-*.txt files.
+ - sections (each prefixed by a "=== name" header, every command with 2>&1 and `|| true`): date; uname -a; /proc/cmdline; uptime; `cat /sys/firmware/devicetree/base/model` (tr -d '\0'); ls /sys/firmware/efi and `cat /sys/firmware/efi/esrt/entries/entry0/fw_version` if present; `systemctl --failed --no-pager`; `systemctl status --no-pager qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget NetworkManager sshd | head -120`; lsblk -f; df -h; free -m; lsmod | head -80; ip -br addr; rfkill list; nmcli -t dev status; nmcli -t radio all; remoteproc list (name/state/firmware for /sys/class/remoteproc/*); DRM connectors (for /sys/class/drm/card*-*: name, status, enabled, modes joined by comma); `ls /dev/dri`; input devices (/dev/input/event* + name from /sys/class/input/eventN/device/name); battery: for /sys/class/power_supply/*: name, type, status, capacity, voltage_now; thermal zones type/temp (first 20); `bluetoothctl list` with `timeout 5`; `journalctl -b -p warning --no-pager | tail -200`; `dmesg | grep -iE "ath10k|wcn|rproc|remoteproc|qmi|wlfw|dsi|panel|dpu|msm|adreno|a6xx|gpu|usb|dwc3|bluetooth|hci|firmware|error|fail" | tail -300`.
+ - sync at the end, unmount if it mounted.
+Keep both scripts short and robust (never exit non-zero on missing tools; use `command -v` checks).

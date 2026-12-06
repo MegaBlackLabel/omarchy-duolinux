@@ -1,0 +1,97 @@
+#!/bin/bash
+# /usr/local/bin/duo-firstboot
+# One-time first-boot: grow the STORAGE root partition, init machine-id.
+# Run by systemd oneshot as root.
+
+LOG=/var/log/duo-firstboot.log
+exec > >( while IFS= read -r l; do printf '[%s] %s\n' "$(date -Is)" "$l"; done >> "$LOG" ) 2>&1
+
+finish() { exec >/dev/null 2>&1; wait 2>/dev/null; }
+trap finish EXIT
+
+log() { echo "$*"; }
+
+log "duo-firstboot: start"
+log "date: $(date -Is)"
+
+# --- root source / disk / partition -------------------------------------
+ROOTSRC=$(findmnt -n -o SOURCE / 2>/dev/null)
+if [ -z "$ROOTSRC" ]; then log "FATAL: cannot determine root source"; exit 0; fi
+ROOTDEV="${ROOTSRC%%\[*}"
+log "root source: $ROOTSRC"
+log "root device: $ROOTDEV"
+
+if ! command -v lsblk >/dev/null 2>&1; then log "lsblk missing; abort"; exit 0; fi
+
+PARTBASE=$(basename "$ROOTDEV")
+PKNAME=$(lsblk -no PKNAME "$ROOTDEV" 2>/dev/null | head -n1)
+if [ -z "$PKNAME" ]; then log "cannot derive parent disk; abort"; exit 0; fi
+DISK="/dev/$PKNAME"
+log "parent disk: $DISK"
+
+PARTNUM=$(cat "/sys/class/block/$PARTBASE/partition" 2>/dev/null)
+if [ -z "$PARTNUM" ]; then log "cannot derive partition number; abort"; exit 0; fi
+log "partition number: $PARTNUM"
+
+# --- safety checks -------------------------------------------------------
+LABEL=$(blkid -s LABEL -o value "$ROOTDEV" 2>/dev/null)
+log "root fs label: '$LABEL'"
+if [ "$LABEL" != "STORAGE" ]; then
+  log "label is not STORAGE; skipping grow"
+  exit 0
+fi
+
+BAD=$(lsblk -o PARTLABEL -nr "$DISK" 2>/dev/null | grep -E '^(userdata|super)$' || true)
+if [ -n "$BAD" ]; then
+  log "disk $DISK has protected partlabel(s): $BAD ; skipping grow"
+  exit 0
+fi
+
+# --- grow GPT + partition + filesystem -----------------------------------
+log "moving GPT backup header to end of disk"
+if command -v sgdisk >/dev/null 2>&1; then
+  sgdisk -e "$DISK" 2>&1 || log "sgdisk -e failed (ignored)"
+else
+  log "sgdisk not installed; skipping"
+fi
+
+if command -v partprobe >/dev/null 2>&1; then partprobe "$DISK" 2>&1 || log "partprobe failed (ignored)"; fi
+if command -v partx     >/dev/null 2>&1; then partx -u   "$DISK" 2>&1 || log "partx -u failed (ignored)"; fi
+
+if command -v growpart >/dev/null 2>&1; then
+  log "growpart $DISK $PARTNUM"
+  growpart "$DISK" "$PARTNUM" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]; then
+    log "growpart ok (rc=$rc)"
+  else
+    log "growpart failed rc=$rc"
+  fi
+else
+  log "growpart not installed; skipping"
+fi
+
+if command -v resize2fs >/dev/null 2>&1; then
+  log "resize2fs $ROOTDEV"
+  resize2fs "$ROOTDEV" 2>&1 || log "resize2fs failed (ignored)"
+else
+  log "resize2fs not installed; skipping"
+fi
+
+# --- machine-id ----------------------------------------------------------
+if [ ! -s /etc/machine-id ]; then
+  if command -v systemd-machine-id-setup >/dev/null 2>&1; then
+    log "initializing machine-id"
+    systemd-machine-id-setup 2>&1 || log "systemd-machine-id-setup failed (ignored)"
+  else
+    log "systemd-machine-id-setup missing; skipping"
+  fi
+else
+  log "/etc/machine-id already present"
+fi
+
+mkdir -p /var/lib/duo
+touch /var/lib/duo/firstboot.done
+sync
+log "duo-firstboot: done"
+exit 0

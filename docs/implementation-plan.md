@@ -1,0 +1,93 @@
+# 実施計画（完了と残件）
+
+最終更新: 2026-12-06 JST (Asia/Tokyo)。リポジトリ・ライブ確認・作業記録に基づく。推測で項目を足していない。
+エージェント向けの前提は `AGENTS.md`。次の SD イメージに取り込む項目の詳細は `docs/image-build-todo.md`。
+
+凡例: `- [x]` 完了 / `- [ ]` 未了。
+
+## 起動 / OpenABL / SD イメージ
+
+- [x] れいなさんが OpenABL を書き込み、SD から Linux を起動できる（エージェントは ABL を触らない）
+- [x] 起動操作を記録した: 電源オフから Vol− 押しながら電源 ON で OpenABL メニュー、Vol+ 押しながら電源 ON で Android
+- [x] Android は内蔵 eMMC（`mmcblk1`）のまま。Linux は SD（`mmcblk0`、p1 `ROCKNIX` / p2 `STORAGE`）
+- [x] duolinux v0.1.0 を参照に、box 上で Stage B（Arch Linux ARM + duolinux カーネル）イメージをビルドした。スクリプトと system overlay は `image-build/`。成果物（`.img` / `.xz` / `.bmap`）は git に入れず、box の `/workspace/duolite-sd/work/` に sha256 付きで残してある（`image-build/README.md`）
+- [x] USB ガジェット経由の SSH（機器側 `10.55.0.1`、PC 側 `10.55.0.2/24`）。ライブ機は Tailscale（`100.73.141.10`）と LAN Wi-Fi（`192.168.1.231`）でも到達できる
+- [x] 静音ファン DTB の作成・ドキュメント化。2026-12-06 11:26 JST 時点のライブ `/boot` DTB sha256 は静音版 `3180ef29f6ef2e66d60b77b75d774d6f91825e894484842e4d26503e1d8cb0a0`。純正は同ディレクトリの `.dtb.stock`（`c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9`）。ソースは `scripts/quiet-fan/`
+- [ ] 次の SD イメージ再ビルドに、ライブの修正をすべて取り込む（下記「イメージ再ビルド」）
+- [ ] `build-alarm-duolite.sh` の `guard_path` は `/workspace/duolite-sd/` 固定。このリポジトリからビルドするときはガードの見直しが必要
+- [ ] `omarchy-stage2-duolite.sh` は 2026-12-04 時点で「未実行」と注記されている。ライブは既に Omarchy 導入済みなので、古い stage2 をそのまま再実行しない
+
+## 静音起動（Quiet boot）
+
+- [x] 通常エントリの cmdline に `quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0` を追加。verbose エントリは残した。`rdinit=/duo-init` の initrd は mkinitcpio に置き換えない
+- [x] `/duo-init` を `quiet` 時に無言化。`duo-plymouth-hold` を入れ、stock の `plymouth-quit` / `plymouth-quit-wait` を mask（getty 待ちでデッドロックしないため）
+- [x] `logo.nologo` を追加。カーネル Tux（ペンギン）はユーザー確認で消えた
+- [x] Plymouth テーマ `omarchy-duo`: 非プライマリヘッドを退避し、ポートレート（DSI-1）優先、だめなら面積最大。ロゴはそのヘッドの幾何で中央寄せ
+- [x] インストーラが欠落した `omarchy.script` を指して両画面のロゴが消えた不具合を修正（`omarchy-duo.script` と互換シンボリックリンク）
+- [x] DRM ではヘッド退避だけでは下画面にロゴが残るため、スプラッシュ中は下画面バックライト（`serial0-0` / `panel-bottom` のみ）を消灯。上画面 PWM は書かない。ユーザー確認「直ったね」（2026-12-06）
+- [ ] Hyprland 起動後にロゴが約20秒残るのを短縮する（任意。hold はソケット待ちまたは最大45秒）
+
+バックアップと切り戻しは `docs/quiet-boot.md`。テーマだけ戻すなら `/etc/plymouth/plymouthd.conf` の `Theme=omarchy`。
+
+## 画面とフォーカス
+
+- [x] 上下2画面の Hyprland 配置: DSI-1 は 1080×1920・回転（ライブ `transform` 1）・scale 1.6。DP-1 は物理 1280×960、論理 800×600、位置 `0,675`、scale 1.6
+- [x] タッチ割り当て: `himax-touchscreen` → DSI-1、`generic-ft5x06-(a0)` → DP-1（`overlay/alarm/.config/hypr/input.lua`）
+- [x] `cursor:hide_on_touch = false` と `hide_on_key_press = false`。2026-12-06 のライブ `hyprctl` で両方とも false を確認
+- [x] メニューが下画面に出る問題: Omarchy のオーバーレイはフォーカス中の出力に乗る。`duo-pin-dsi1.service` が `socket2` の `focusedmon>>DP-1` を見て DSI-1 に戻す
+- [x] 再フォーカスでカーソルが画面中央へ飛ぶ問題: `cursor:no_warps = true`（`duo-dsi1-menus.lua`）。uinput 仮想タッチで検証済み
+- [ ] パッドを実指で触ったときの no-warp 再確認（レビュー残。uinput 検証は済）
+- [ ] タッチと同時に出したメニューが DP-1 に乗るレースは残件
+
+## lowerdeck（下画面キーボード / パッド）
+
+- [x] ライブは wvkbd から omarchy-lowerdeck に切替済み。`origin/main` は `e92a7bf`。ライブバイナリ sha256 `01cb348776f2b3005f806b1bdcd10f77d26ad107967ac50aaaf2c1f40946b28f`
+- [x] fcitx5 + Mozc。autostart は `duo-lowerdeck.sh`
+- [x] パッド: 2本指タップで右クリック、タップドラッグ（2本目はすぐ押下せず、`tap-drag-hold-ms` デフォルト180ms 静止後にドラッグ開始）、3本スワイプでスクロール
+- [x] 2回目のタップでパネルが閉じる問題: 最初は tap-drag hold を入れたが、本命は DP-1 上の dismiss レイヤー。lowerdeck の restack で修正。ユーザー確認「なおったよ」。検証はコンポジタ経由（uinput を DP-1 にライブマップ）
+- [ ] 実アプリ（ファイルマネージャ / ブラウザ）でのドラッグ＆ドロップの目視確認
+- [ ] Hide キー / SIGUSR による表示切替 / 入力メソッド連動の自動表示は未実装（lowerdeck `docs/STATUS.md`）
+- [ ] テーマのホットリロードは未実装（再起動が必要）
+- [ ] ライブに残っている `~/.local/bin/lowerdeck.gz.part`（約4.8MB の転送残骸）の削除は、許可を得てから
+
+## オーディオ
+
+- [x] 内蔵カードを `pro-audio` に固定。スピーカー `pro-output-0` は S16LE 2ch 48kHz、マイク `pro-input-2` は S16LE 1ch 48kHz
+- [x] 永続化: `~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf`、`duo-alsa-route.service`（enabled）と `duo-alsa-route.sh`、ユーザー `~/.config/alsa/asound.state`（`/var/lib/alsa/asound.state` は上書きしない）
+- [x] 2026-12-06 ライブ確認: プロファイル・デフォルト sink/source・フォーマットは上記どおり。overlay にも取り込み済み（`4c215ac`）
+
+## サービス / 自己復旧
+
+- [x] Wayland Protocol error のあとプロセスが生きたままスピンし、ログが約894MB まで肥大して Deck が消える問題: エラーで exit 1、`lowerdeck.service` は `Restart=always` / `RestartSec=1`、5秒ごとの `lowerdeck-watchdog`
+- [x] `lowerdeck.service` と `lowerdeck-watchdog.timer` は enable しない。Hyprland autostart の `duo-lowerdeck.sh` が start する
+- [x] `duo-pin-dsi1.service` は enabled
+- [x] 2026-12-06 起動直後のチェック: 上記サービスは健全、NRestarts=0、lowerdeck の journal 肥大なし、`cursor:no_warps` は true。plymouth は `Theme=omarchy-duo`、cmdline に `logo.nologo`
+
+## 省電力
+
+- [ ] 未着手。れいなさんが項目を選ぶのを待っている。候補: 明るさ、アイドル減光、スクリーンセーバー、ブラー / アニメーション、CPU cap、Wi-Fi powersave、バーモジュール、Bluetooth
+
+## イメージ再ビルド
+
+次のカードイメージに折り込む（フラッシュはレビューと明示許可のあと）。詳細は `docs/image-build-todo.md`。
+
+- [ ] 静音ファン DTB をイメージに入れ、純正は `.dtb.stock` として残す（ライブには既に入っている）
+- [ ] omarchy-lowerdeck、fcitx5 + Mozc、wvkbd からの autostart 切替
+- [ ] カーソル `hide_on_touch` / `hide_on_key_press`、タッチパネル割り当て、`duo-dsi1-menus` / `no_warps`、ピンナーと watchdog
+- [ ] pro-audio 永続化ファイル
+- [ ] 必要パッケージ: `socat`、`xdg-terminal-exec`、`upower`（voxtype は任意）
+- [ ] sshd: Wi-Fi 待受、鍵認証、Tailscale（現行の image overlay は USB `10.55.0.1` のみ）
+- [ ] quiet boot 一式（cmdline、`logo.nologo`、`omarchy-duo`、下画面バックライト消灯、patched `/duo-init`、hold ユニット）
+- [ ] ABL / eMMC はイメージビルドでも触らない
+- [x] `README.md` の下画面キーボードの記述を、ライブは lowerdeck である旨に更新した（2026-12-06）
+
+## 引き継ぎ / ドキュメント
+
+- [x] omarchy-lowerdeck `e92a7bf` を `origin/main` に push 済み（2026-12-06）
+- [x] omarchy-duolite にライブユーザー overlay を追加（`d9dee04`）し、タッチ割り当てと pro-audio を追記（`4c215ac`）
+- [x] `docs/live-user-config.md` に、lowerdeck / watchdog は autostart が start すること、タッチ割り当て、オーディオファイルを記載
+- [x] 他の AI が続きをできるように `AGENTS.md`、本計画、`image-build/` のスクリプトと資料をリポジトリへ入れる（2026-12-06）
+- [x] 許可された zx01 の `/home/megablacklabel/develop/omarchy-duolite` にリポジトリを置く（同じ作業）
+- [ ] 音声（voxtype）のエンドツーエンド試験は保留。入れるなら `voxtype config set osd.enabled false`（ライブ設定は機内パスを含むことがあるのでイメージにコピーしない）
+
+フラッシュ・実機の boot 変更・残骸ファイルの削除は、いずれもれいなさんの明示許可のあと。

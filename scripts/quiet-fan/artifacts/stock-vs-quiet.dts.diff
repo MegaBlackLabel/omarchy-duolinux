@@ -1,0 +1,111 @@
+--- /workspace/duolite-sd/quiet-fan/artifacts/stock.dts	2026-12-05 20:05:51.372705628 +0900
++++ /workspace/duolite-sd/quiet-fan/artifacts/quiet.dts	2026-12-05 20:05:51.380705621 +0900
+@@ -3525,21 +3525,21 @@
+ 			trips {
+ 
+ 				fan-active0 {
+-					temperature = <0xafc8>;
++					temperature = <0xc350>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xbf>;
+ 				};
+ 
+ 				fan-active1 {
+-					temperature = <0xc350>;
++					temperature = <0xd6d8>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xc1>;
+ 				};
+ 
+ 				fan-active2 {
+-					temperature = <0xea60>;
++					temperature = <0xf230>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xc2>;
+@@ -3627,21 +3627,21 @@
+ 			trips {
+ 
+ 				fan-active0 {
+-					temperature = <0xafc8>;
++					temperature = <0xc350>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xc7>;
+ 				};
+ 
+ 				fan-active1 {
+-					temperature = <0xc350>;
++					temperature = <0xd6d8>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xc8>;
+ 				};
+ 
+ 				fan-active2 {
+-					temperature = <0xea60>;
++					temperature = <0xf230>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xc9>;
+@@ -3729,21 +3729,21 @@
+ 			trips {
+ 
+ 				fan-active0 {
+-					temperature = <0xafc8>;
++					temperature = <0xc350>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xce>;
+ 				};
+ 
+ 				fan-active1 {
+-					temperature = <0xc350>;
++					temperature = <0xd6d8>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xcf>;
+ 				};
+ 
+ 				fan-active2 {
+-					temperature = <0xea60>;
++					temperature = <0xf230>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xd0>;
+@@ -3831,21 +3831,21 @@
+ 			trips {
+ 
+ 				fan-active0 {
+-					temperature = <0xafc8>;
++					temperature = <0xc350>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xd5>;
+ 				};
+ 
+ 				fan-active1 {
+-					temperature = <0xc350>;
++					temperature = <0xd6d8>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xd6>;
+ 				};
+ 
+ 				fan-active2 {
+-					temperature = <0xea60>;
++					temperature = <0xf230>;
+ 					hysteresis = <0x1388>;
+ 					type = "active";
+ 					phandle = <0xd7>;
+@@ -3979,7 +3979,7 @@
+ 	fan {
+ 		compatible = "pwm-fan";
+ 		pwms = <0xde 0x00 0x4e20>;
+-		cooling-levels = <0x00 0x66 0x7d 0x8c 0x9a 0xa9 0xbf>;
++		cooling-levels = <0x00 0x28 0x3c 0x55 0x6e 0x8c 0xbf>;
+ 		#cooling-cells = <0x02>;
+ 		fan-supply = <0xdf>;
+ 		interrupts-extended = <0x24 0x00 0x02>;

@@ -1,0 +1,34 @@
+# Illustrative patch against ROCKNIX
+# projects/ROCKNIX/devices/SM6115/linux/dts/qcom/sm6125-retroid-pocket-duo-lite.dts
+# Not applied. The boot artifact is a build-time fdtoverlay on the live 7.2.11-nf DTB,
+# because that blob already contains duolinux DTS patches and is what OpenABL loads.
+
+--- a/sm6125-retroid-pocket-duo-lite.dts
++++ b/sm6125-retroid-pocket-duo-lite.dts
+@@
+ 			_lbl##_fan0: fan-active0 {
+-				temperature = <45000>;
++				temperature = <50000>;
+ 				hysteresis = <5000>;
+ 				type = "active";
+ 			};
+ 			_lbl##_fan1: fan-active1 {
+-				temperature = <50000>;
++				temperature = <55000>;
+ 				hysteresis = <5000>;
+ 				type = "active";
+ 			};
+ 			_lbl##_fan2: fan-active2 {
+-				temperature = <60000>;
++				temperature = <62000>;
+ 				hysteresis = <5000>;
+ 				type = "active";
+ 			};
+@@
+ 	fan: fan {
+ 		compatible = "pwm-fan";
+ 		pwms = <&fan_pwm 0 20000>;
+-		cooling-levels = <0 102 125 140 154 169 191>;
++		cooling-levels = <0 40 60 85 110 140 191>;
+ 		#cooling-cells = <2>;
+ 		fan-supply = <&vreg_fan>;

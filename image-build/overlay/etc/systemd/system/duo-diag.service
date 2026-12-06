@@ -1,0 +1,12 @@
+[Unit]
+Description=Duo Lite hardware report to the SD boot partition (duo-diag/latest.txt)
+After=multi-user.target network.target duo-modem.service duo-usb-gadget.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 30
+ExecStart=/usr/local/bin/duo-diag
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
