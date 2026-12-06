@@ -39,21 +39,21 @@
 - [ ] パッドを実指で触ったときの no-warp 再確認（レビュー残。uinput 検証は済）
 - [ ] タッチと同時に出したメニューが DP-1 に乗るレースは残件
 
-## lowerdeck（下画面キーボード / パッド）
+## duodeck（下画面キーボード / パッド）
 
-- [x] ライブは wvkbd から omarchy-lowerdeck に切替済み。`origin/main` は `e92a7bf`。ライブバイナリ sha256 `3a741ebb9c3469c3f1e98ee340da1cc8b31f450fbdaf783eb73b673e69980bf3`（2026-12-06 23:12 JST、テーマ hot reload 追加後の作業ツリーを Duo 上で native ビルド。未コミット。前版 `01cb3487…` は `lowerdeck.bak-pre-theme`）
-- [x] fcitx5 + Mozc。autostart は `duo-lowerdeck.sh`
+- [x] ライブは wvkbd から omarchy-duodeck に切替済み。`origin/main` は `e92a7bf`。ライブバイナリ sha256 `3a741ebb9c3469c3f1e98ee340da1cc8b31f450fbdaf783eb73b673e69980bf3`（2026-12-06 23:12 JST、テーマ hot reload 追加後の作業ツリーを Duo 上で native ビルド。未コミット。前版 `01cb3487…` は `duodeck.bak-pre-theme`）
+- [x] fcitx5 + Mozc。autostart は `duo-duodeck.sh`
 - [x] パッド: 2本指タップで右クリック、タップドラッグ（2本目はすぐ押下せず、`tap-drag-hold-ms` デフォルト180ms 静止後にドラッグ開始）、3本スワイプでスクロール
-- [x] 2回目のタップでパネルが閉じる問題: 最初は tap-drag hold を入れたが、本命は DP-1 上の dismiss レイヤー。lowerdeck の restack で修正。ユーザー確認「なおったよ」。検証はコンポジタ経由（uinput を DP-1 にライブマップ）
+- [x] 2回目のタップでパネルが閉じる問題: 最初は tap-drag hold を入れたが、本命は DP-1 上の dismiss レイヤー。duodeck の restack で修正。ユーザー確認「なおったよ」。検証はコンポジタ経由（uinput を DP-1 にライブマップ）
 - [ ] 実アプリ（ファイルマネージャ / ブラウザ）でのドラッグ＆ドロップの目視確認
-- [x] Hide キー / SIGUSR による表示切替（SIGUSR1=表示, SIGUSR2=非表示）。入力メソッド連動の自動表示は未実装（lowerdeck `docs/STATUS.md`）
+- [x] Hide キー / SIGUSR による表示切替（SIGUSR1=表示, SIGUSR2=非表示）。入力メソッド連動の自動表示は未実装（duodeck `docs/STATUS.md`）
 - [x] 右上の Wi-Fi / Display パネルを開くと Deck が落ちる問題: restack 後の Configure 前にフレームを present して `layerSurface was not configured, but a buffer was attached` になっていた。restack 中は描画を止め、Configure 後に再描画（2026-12-06 23:40 JST、パネル開閉5回で NRestarts 0）
 - [x] Deck UI: 起動時 Pad モード、ヒント `tap: click 2F: scr 3F: r-click`、Pad 押下グロー削除、Pad の ⌨ を ✕ の左、Keys の右上に Pad へ戻るトラックパッドアイコン（nf-md-trackpad）（2026-12-06 23:46 JST、uinput でモード遷移を検証）
 - [x] Deck UI 2: Pad の ⌨ を ✕ の上・Mic/設定/✕ を両モード同座標、戻るボタンを歯車の設定（omarchy.menu setup）に変更、Tile で現在レイアウト表示＋切替（DSI-1 にフォーカスしてから toggle）、Proxy アイコン削除、キー文字 20/14px、Keys/Pad の丸ボタン同サイズ、ワークスペース 1–5 を枠付きボタン化、Tile はアイコン表示（Lucide 相当の Nerd Font 代替）、「あ」キーが fcitx5 状態で あ/en（2026-12-07 00:55 JST、core 108 tests＋uinput 検証）
 - [x] パネルを開いたときの Deck blink: Omarchy の dismiss twin を DP-1 に出さない（`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`、`omarchy-restart-shell`）。2026-12-07 00:30 JST に適用、restack 0 を確認
 - [x] Omarchy のテキストサイズ 16px（`overlay/alarm/.config/omarchy/shell.toml`、`omarchy-display-text-size 16`）
-- [x] テーマのホットリロード（`ThemeWatcher`、1秒ポーリング、再起動不要）。2026-12-06 23:12 JST にライブへデプロイし、`omarchy-theme-set` の切替で同一 pid のまま再描画を確認（lowerdeck `docs/STATUS.md`）
-- [ ] ライブに残っている `~/.local/bin/lowerdeck.gz.part`（約4.8MB の転送残骸）の削除は、許可を得てから
+- [x] テーマのホットリロード（`ThemeWatcher`、1秒ポーリング、再起動不要）。2026-12-06 23:12 JST にライブへデプロイし、`omarchy-theme-set` の切替で同一 pid のまま再描画を確認（duodeck `docs/STATUS.md`）
+- [ ] ライブに残っている `~/.local/bin/duodeck.gz.part`（約4.8MB の転送残骸）の削除は、許可を得てから
 
 ## オーディオ
 
@@ -63,10 +63,10 @@
 
 ## サービス / 自己復旧
 
-- [x] Wayland Protocol error のあとプロセスが生きたままスピンし、ログが約894MB まで肥大して Deck が消える問題: エラーで exit 1、`lowerdeck.service` は `Restart=always` / `RestartSec=1`、5秒ごとの `lowerdeck-watchdog`
-- [x] `lowerdeck.service` と `lowerdeck-watchdog.timer` は enable しない。Hyprland autostart の `duo-lowerdeck.sh` が start する
+- [x] Wayland Protocol error のあとプロセスが生きたままスピンし、ログが約894MB まで肥大して Deck が消える問題: エラーで exit 1、`duodeck.service` は `Restart=always` / `RestartSec=1`、5秒ごとの `duodeck-watchdog`
+- [x] `duodeck.service` と `duodeck-watchdog.timer` は enable しない。Hyprland autostart の `duo-duodeck.sh` が start する
 - [x] `duo-pin-dsi1.service` は enabled
-- [x] 2026-12-06 起動直後のチェック: 上記サービスは健全、NRestarts=0、lowerdeck の journal 肥大なし、`cursor:no_warps` は true。plymouth は `Theme=omarchy-duo`、cmdline に `logo.nologo`
+- [x] 2026-12-06 起動直後のチェック: 上記サービスは健全、NRestarts=0、duodeck の journal 肥大なし、`cursor:no_warps` は true。plymouth は `Theme=omarchy-duo`、cmdline に `logo.nologo`
 
 ## 省電力
 
@@ -77,22 +77,22 @@
 次のカードイメージに折り込む（フラッシュはレビューと明示許可のあと）。詳細は `docs/image-build-todo.md`。
 
 - [ ] 静音ファン DTB をイメージに入れ、純正は `.dtb.stock` として残す（ライブには既に入っている）
-- [ ] omarchy-lowerdeck、fcitx5 + Mozc、wvkbd からの autostart 切替
+- [ ] omarchy-duodeck、fcitx5 + Mozc、wvkbd からの autostart 切替
 - [ ] カーソル `hide_on_touch` / `hide_on_key_press`、タッチパネル割り当て、`duo-dsi1-menus` / `no_warps`、ピンナーと watchdog
 - [ ] pro-audio 永続化ファイル
 - [ ] 必要パッケージ: `socat`、`xdg-terminal-exec`、`upower`（voxtype は任意）
 - [ ] sshd: Wi-Fi 待受、鍵認証、Tailscale（現行の image overlay は USB `10.55.0.1` のみ）
 - [ ] quiet boot 一式（cmdline、`logo.nologo`、`omarchy-duo`、下画面バックライト消灯、patched `/duo-init`、hold ユニット）
 - [ ] ABL / eMMC はイメージビルドでも触らない
-- [x] `README.md` の下画面キーボードの記述を、ライブは lowerdeck である旨に更新した（2026-12-06）
+- [x] `README.md` の下画面キーボードの記述を、ライブは duodeck である旨に更新した（2026-12-06）
 
 ## 引き継ぎ / ドキュメント
 
-- [x] omarchy-lowerdeck `e92a7bf` を `origin/main` に push 済み（2026-12-06）
-- [x] omarchy-duolite にライブユーザー overlay を追加（`d9dee04`）し、タッチ割り当てと pro-audio を追記（`4c215ac`）
-- [x] `docs/live-user-config.md` に、lowerdeck / watchdog は autostart が start すること、タッチ割り当て、オーディオファイルを記載
+- [x] omarchy-duodeck `e92a7bf` を `origin/main` に push 済み（2026-12-06）
+- [x] omarchy-duolinux にライブユーザー overlay を追加（`d9dee04`）し、タッチ割り当てと pro-audio を追記（`4c215ac`）
+- [x] `docs/live-user-config.md` に、duodeck / watchdog は autostart が start すること、タッチ割り当て、オーディオファイルを記載
 - [x] 他の AI が続きをできるように `AGENTS.md`、本計画、`image-build/` のスクリプトと資料をリポジトリへ入れる（2026-12-06）
-- [x] 許可された zx01 の `/home/megablacklabel/develop/omarchy-duolite` にリポジトリを置く（同じ作業）
+- [x] 許可された zx01 の `/home/megablacklabel/develop/omarchy-duolinux` にリポジトリを置く（同じ作業）
 - [ ] 音声（voxtype）のエンドツーエンド試験は保留。入れるなら `voxtype config set osd.enabled false`（ライブ設定は機内パスを含むことがあるのでイメージにコピーしない）
 
 フラッシュ・実機の boot 変更・残骸ファイルの削除は、いずれもれいなさんの明示許可のあと。

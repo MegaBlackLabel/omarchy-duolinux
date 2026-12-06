@@ -70,7 +70,7 @@ On the FAT partition (`/boot`):
 | `initrd.img` | `48376d039cc001f4b1aa6ab3b5a1683aacfe876301668c71543d63ca730cb69c` | `781159d1327cdbe1e78d08093deba519bfd9efb934cdb3f5aebf555cc63b0d48` |
 
 The same originals (and the new files under `after/`) are also in
-`/var/backups/omarchy-duolite/quietboot-20261205-232657/` on the rootfs.
+`/var/backups/omarchy-duolinux/quietboot-20261205-232657/` on the rootfs.
 The DTB was not modified
 (`3180ef29f6ef2e66d60b77b75d774d6f91825e894484842e4d26503e1d8cb0a0`
 `/boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb`).
@@ -103,11 +103,11 @@ SSH cannot see the panel. Please confirm by eye:
 
 - After OpenABL, no scrolling kernel log and no systemd `[ OK ]` lines.
 - The Omarchy logo stays up until the Hyprland desktop appears.
-- Lowerdeck is on the bottom screen (DP-1) after login, as before.
+- Duodeck is on the bottom screen (DP-1) after login, as before.
 
 ## Verification (second reboot, 2026-12-05 23:32–23:35 JST)
 
-SSH came back. Hyprland and lowerdeck were running; DP-1 was the bottom
+SSH came back. Hyprland and duodeck were running; DP-1 was the bottom
 screen. `plymouth --ping` was already down. `duo-plymouth-hold` logged
 `exiting: hyprland`. No Plymouth error-priority journal lines.
 
@@ -173,7 +173,7 @@ background colour. The stock Omarchy theme, by contrast, drew the logo on both
 heads. Not rebooted: a live DRM test would interrupt the running Hyprland
 session.
 
-Snapshot of the broken theme: `/var/backups/omarchy-duolite/boot3-20261206-020706/`
+Snapshot of the broken theme: `/var/backups/omarchy-duolinux/boot3-20261206-020706/`
 plus `omarchy-duo.{script,plymouth}.bak-boot3` in the theme directory.
 
 ### Rollback (on the Duo, as root)
@@ -229,7 +229,7 @@ reboot). Journal:
 - 02:34:53 hold exited (`timeout` at 45s; Hyprland came up shortly after)
   with `on ... was=0 target=200 actual=200`. So the bottom backlight stayed
   0 for the whole splash, then was restored.
-- After login: DSI-1 and DP-1 present, `lowerdeck` active, no plymouthd,
+- After login: DSI-1 and DP-1 present, `duodeck` active, no plymouthd,
   both backlights 200.
 
 れいなさん confirmed visually (t253u) that the bottom screen no longer
@@ -250,5 +250,5 @@ tty1; both were removed before this boot.
     systemctl daemon-reload
     udevadm control --reload
     /usr/local/sbin/duo-bottom-bl on 2>/dev/null || echo 200 > /sys/class/backlight/serial0-0/brightness
-    # Snapshots also at /var/backups/omarchy-duolite/boot4-*/
+    # Snapshots also at /var/backups/omarchy-duolinux/boot4-*/
 

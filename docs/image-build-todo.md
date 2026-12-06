@@ -7,7 +7,7 @@ reviewed.
 
 - [ ] Quiet fan DTB (already documented in the README). Keep the stock DTB
   as `.dtb.stock`.
-- [ ] omarchy-lowerdeck on the bottom screen, fcitx5 + Mozc, and the
+- [ ] omarchy-duodeck on the bottom screen, fcitx5 + Mozc, and the
   autostart switch away from wvkbd.
 - [ ] Cursor flicker workaround (`cursor:hide_on_touch` vs Omarchy bar
   glassy toggle reload).
@@ -47,10 +47,10 @@ reviewed.
     backlight after `plymouth quit` and on EXIT/TERM. Never write the top
     screen's PWM backlight.
 - [ ] **User-side overlay (see `docs/live-user-config.md` and `overlay/alarm/`):**
-  - omarchy-lowerdeck autostart (`duo-lowerdeck.sh`), `lowerdeck.service`,
-    `lowerdeck-watchdog` timer/service, `duo-pin-dsi1` service/script.
-    Enable `duo-pin-dsi1.service` only. Do not enable `lowerdeck.service` or
-    `lowerdeck-watchdog.timer`; `duo-lowerdeck.sh` (from Hyprland autostart)
+  - omarchy-duodeck autostart (`duo-duodeck.sh`), `duodeck.service`,
+    `duodeck-watchdog` timer/service, `duo-pin-dsi1` service/script.
+    Enable `duo-pin-dsi1.service` only. Do not enable `duodeck.service` or
+    `duodeck-watchdog.timer`; `duo-duodeck.sh` (from Hyprland autostart)
     starts both when the session begins.
   - `duo-dsi1-menus.lua` plus `require("hypr.duo-dsi1-menus")` in
     `hyprland.lua`.
@@ -61,4 +61,4 @@ reviewed.
     `~/.config/alsa/asound.state`. Do not overwrite `/var/lib/alsa/asound.state`.
   - After installing voxtype (optional): `voxtype config set osd.enabled false`.
 - [ ] 16px text: ship `overlay/alarm/.config/omarchy/shell.toml` (`[font] base-size = 16`) and run `omarchy-display-text-size 16` once in the image (shell + GTK + terminals).
-- [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks lowerdeck and blinks the deck.
+- [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks duodeck and blinks the deck.

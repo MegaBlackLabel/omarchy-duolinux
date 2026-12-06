@@ -1,13 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-LOG="${HOME}/.duo-lowerdeck.log"
+LOG="${HOME}/.duo-duodeck.log"
 exec >>"$LOG" 2>&1
 
 ts() { date '+%Y-%m-%dT%H:%M:%S%z'; }
 log() { echo "$(ts) $*"; }
 
-log "duo-lowerdeck start pid=$$"
+log "duo-duodeck start pid=$$"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]; then
   HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" | head -1 || true)
@@ -32,21 +32,21 @@ wait_for_dp1() {
   return 1
 }
 
-wait_for_lowerdeck_on_dp1() {
+wait_for_duodeck_on_dp1() {
   local i line
   for i in $(seq 1 25); do
     line=$(hyprctl layers 2>/dev/null | awk '
       /^Monitor / { mon=$2; sub(/:$/, "", mon) }
-      /namespace: lowerdeck/ && mon == "DP-1" { print; found=1; exit }
+      /namespace: duodeck/ && mon == "DP-1" { print; found=1; exit }
       END { exit found ? 0 : 1 }
     ' || true)
     if [ -n "$line" ]; then
-      log "lowerdeck layer on DP-1: $line"
+      log "duodeck layer on DP-1: $line"
       return 0
     fi
     sleep 0.2
   done
-  log "timeout waiting for lowerdeck on DP-1"
+  log "timeout waiting for duodeck on DP-1"
   hyprctl layers || true
   return 1
 }
@@ -54,54 +54,54 @@ wait_for_lowerdeck_on_dp1() {
 wait_for_dp1
 
 # Prefer the persistent user unit (Restart=always). Fall back to systemd-run.
-UNIT_SRC="${HOME}/.config/systemd/user/lowerdeck.service"
+UNIT_SRC="${HOME}/.config/systemd/user/duodeck.service"
 if [ -f "$UNIT_SRC" ]; then
-  systemctl --user stop duo-wvkbd.service lowerdeck-test.service 2>/dev/null || true
+  systemctl --user stop duo-wvkbd.service duodeck-test.service 2>/dev/null || true
   # Stop a leftover transient systemd-run unit if it is not our file-backed one.
-  if systemctl --user show lowerdeck.service -p FragmentPath --value 2>/dev/null | grep -q '/run/user/'; then
-    systemctl --user stop lowerdeck.service 2>/dev/null || true
+  if systemctl --user show duodeck.service -p FragmentPath --value 2>/dev/null | grep -q '/run/user/'; then
+    systemctl --user stop duodeck.service 2>/dev/null || true
     sleep 0.3
   fi
   systemctl --user daemon-reload || true
-  if systemctl --user start lowerdeck.service; then
-    log "started lowerdeck.service (Restart=always)"
+  if systemctl --user start duodeck.service; then
+    log "started duodeck.service (Restart=always)"
   else
-    log "systemctl start lowerdeck.service failed; falling back to systemd-run"
-    systemctl --user stop lowerdeck.service 2>/dev/null || true
-    systemd-run --user --unit=lowerdeck --collect --property=Restart=always --property=RestartSec=1 \
+    log "systemctl start duodeck.service failed; falling back to systemd-run"
+    systemctl --user stop duodeck.service 2>/dev/null || true
+    systemd-run --user --unit=duodeck --collect --property=Restart=always --property=RestartSec=1 \
       -E WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" \
       -E RUST_LOG=info,zbus=warn,tracing=warn \
-      bash -c 'exec "$HOME/.local/bin/lowerdeck" >> "$HOME/lowerdeck.log" 2>&1' \
-      && log "started lowerdeck via systemd-run unit=lowerdeck" \
-      || { log "systemd-run failed; falling back to setsid"; setsid --fork bash -c 'exec "$HOME/.local/bin/lowerdeck" >> "$HOME/lowerdeck.log" 2>&1'; }
+      bash -c 'exec "$HOME/.local/bin/duodeck" >> "$HOME/duodeck.log" 2>&1' \
+      && log "started duodeck via systemd-run unit=duodeck" \
+      || { log "systemd-run failed; falling back to setsid"; setsid --fork bash -c 'exec "$HOME/.local/bin/duodeck" >> "$HOME/duodeck.log" 2>&1'; }
   fi
 else
-  systemctl --user stop duo-wvkbd.service lowerdeck-test.service lowerdeck.service || true
-  systemctl --user reset-failed duo-wvkbd.service lowerdeck-test.service lowerdeck.service || true
-  if systemd-run --user --unit=lowerdeck --collect --property=Restart=always --property=RestartSec=1 \
+  systemctl --user stop duo-wvkbd.service duodeck-test.service duodeck.service || true
+  systemctl --user reset-failed duo-wvkbd.service duodeck-test.service duodeck.service || true
+  if systemd-run --user --unit=duodeck --collect --property=Restart=always --property=RestartSec=1 \
     -E WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}" \
     -E RUST_LOG=info,zbus=warn,tracing=warn \
-    bash -c 'exec "$HOME/.local/bin/lowerdeck" >> "$HOME/lowerdeck.log" 2>&1'; then
-    log "started lowerdeck via systemd-run unit=lowerdeck (no unit file yet)"
+    bash -c 'exec "$HOME/.local/bin/duodeck" >> "$HOME/duodeck.log" 2>&1'; then
+    log "started duodeck via systemd-run unit=duodeck (no unit file yet)"
   else
     log "systemd-run failed; falling back to setsid"
-    setsid --fork bash -c 'exec "$HOME/.local/bin/lowerdeck" >> "$HOME/lowerdeck.log" 2>&1'
+    setsid --fork bash -c 'exec "$HOME/.local/bin/duodeck" >> "$HOME/duodeck.log" 2>&1'
   fi
 fi
 
-if ! wait_for_lowerdeck_on_dp1; then
-  log "continuing after lowerdeck DP-1 wait failure"
+if ! wait_for_duodeck_on_dp1; then
+  log "continuing after duodeck DP-1 wait failure"
 fi
 
 hyprctl dispatch 'hl.dsp.focus({ monitor = "DSI-1" })' || true
 
 # Ensure the watchdog timer is running if installed.
-if [ -f "${HOME}/.config/systemd/user/lowerdeck-watchdog.timer" ]; then
+if [ -f "${HOME}/.config/systemd/user/duodeck-watchdog.timer" ]; then
   systemctl --user daemon-reload || true
-  systemctl --user start lowerdeck-watchdog.timer || true
+  systemctl --user start duodeck-watchdog.timer || true
 fi
 if [ -f "${HOME}/.config/systemd/user/duo-pin-dsi1.service" ]; then
   systemctl --user start duo-pin-dsi1.service || true
 fi
 
-log "duo-lowerdeck done"
+log "duo-duodeck done"

@@ -2,7 +2,7 @@
 
 Files under `overlay/alarm/` reproduce today's Duo Lite user configuration
 on a new image. They are the copies shipped in
-[omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck)
+[omarchy-duodeck](https://github.com/MegaBlackLabel/omarchy-duodeck)
 (`e92a7bf` and later) plus the Hypr input / autostart / voxtype notes and
 the pro-audio persistence files from the live install. No secrets or models
 are included. `asound.state` is mixer routing only (no passwords or keys).
@@ -44,7 +44,7 @@ Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
 
 - `require("hypr.duo-dsi1-menus")` at the end of `~/.config/hypr/hyprland.lua`
   (see `overlay/alarm/.config/hypr/hyprland.lua.snippet`).
-- `o.launch_on_start("/home/alarm/.local/bin/duo-lowerdeck.sh")` in
+- `o.launch_on_start("/home/alarm/.local/bin/duo-duodeck.sh")` in
   `~/.config/hypr/autostart.lua` (see the matching snippet). The previous
   wvkbd autostart is saved on the live system as `autostart.lua.bak-wvkbd`.
 
@@ -76,14 +76,14 @@ systemctl --user daemon-reload
 systemctl --user enable --now duo-pin-dsi1.service duo-alsa-route.service
 ```
 
-Do **not** enable `lowerdeck.service` or `lowerdeck-watchdog.timer`. On the
+Do **not** enable `duodeck.service` or `duodeck-watchdog.timer`. On the
 live system both stay disabled as unit files. Hyprland autostart runs
-`duo-lowerdeck.sh`, which starts `lowerdeck.service` (`Restart=always`) and
-then `lowerdeck-watchdog.timer` (and will also start `duo-pin-dsi1.service`
+`duo-duodeck.sh`, which starts `duodeck.service` (`Restart=always`) and
+then `duodeck-watchdog.timer` (and will also start `duo-pin-dsi1.service`
 if it is not already up).
 
-The lowerdeck binary itself comes from the omarchy-lowerdeck build, not this
-repo. Install it to `~/.local/bin/lowerdeck`.
+The duodeck binary itself comes from the omarchy-duodeck build, not this
+repo. Install it to `~/.local/bin/duodeck`.
 
 ## Pro-audio persistence
 
@@ -122,9 +122,9 @@ paths). The model file is not shipped here.
 - Menus / pin: restore `~/.config/hypr/hyprland.lua.bak-menudp1` (or
   `.bak-nowarp`) and remove `duo-dsi1-menus.lua`.
   `systemctl --user disable --now duo-pin-dsi1.service`
-  (`lowerdeck-watchdog.timer` is not enabled; stop it if it is running).
+  (`duodeck-watchdog.timer` is not enabled; stop it if it is running).
 - Autostart: `cp ~/.config/hypr/autostart.lua.bak-wvkbd ~/.config/hypr/autostart.lua`
-  then `systemctl --user stop lowerdeck.service lowerdeck-watchdog.timer` and
+  then `systemctl --user stop duodeck.service duodeck-watchdog.timer` and
   `~/.local/bin/duo-osk.sh`.
 - Audio: remove `~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf`,
   `systemctl --user disable --now duo-alsa-route.service`, then

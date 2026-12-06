@@ -1,4 +1,4 @@
-# omarchy-duolite
+# omarchy-duolinux
 
 [Omarchy](https://github.com/omacom/omarchy) (Hyprland) on the **Retroid Pocket Duo / Duo Lite**, booted from SD via OpenABL.
 
@@ -19,13 +19,13 @@ Omarchy's beautiful, opinionated Hyprland desktop is what we're bringing to this
 - **Dual-screen Omarchy:** Hyprland on the top screen (DSI-1) and the bottom screen (DP-1), with per-panel touch mapping.
 - **Android stays untouched:** Android on the internal eMMC is left as it is. Linux boots from the SD card via OpenABL.
 - **Arch Linux ARM rootfs:** duolinux kernel and DTB underneath a normal Arch userland.
-- **Bottom-screen keyboard:** [omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck) on the live install (fcitx5 + Mozc, trackpad mode). Fold it into the next SD image (see `docs/image-build-todo.md`).
+- **Bottom-screen keyboard:** [omarchy-duodeck](https://github.com/MegaBlackLabel/omarchy-duodeck) on the live install (fcitx5 + Mozc, trackpad mode). Fold it into the next SD image (see `docs/image-build-todo.md`).
 - **Quiet fan:** a drop-in DTB with a gentler curve — cooling-levels `0 40 60 85 110 140 191`, trips 50/55/62/70/80/85 °C, fan off at idle below 50 °C instead of stock 45 °C at pwm 102 (~8900 rpm). Passive 95 °C and critical 115 °C are unchanged. The stock DTB is kept as `.dtb.stock`; restore it from the SD card's FAT partition to revert.
 
 - **2画面の Omarchy:** 上画面（DSI-1）と下画面（DP-1）で Hyprland を動かし、パネルごとにタッチをマッピング。
 - **Android はそのまま:** 内蔵 eMMC の Android には触れず、Linux は SD カードから OpenABL 経由で起動。
 - **Arch Linux ARM rootfs:** ベースは Arch Linux ARM、カーネルと DTB は duolinux のもの。
-- **下画面キーボード:** ライブでは [omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck)（fcitx5 + Mozc、トラックパッドモード）。次の SD イメージへの取り込みは `docs/image-build-todo.md`。
+- **下画面キーボード:** ライブでは [omarchy-duodeck](https://github.com/MegaBlackLabel/omarchy-duodeck)（fcitx5 + Mozc、トラックパッドモード）。次の SD イメージへの取り込みは `docs/image-build-todo.md`。
 - **静音ファン:** より緩やかなカーブにした差し替え用 DTB — cooling-levels `0 40 60 85 110 140 191`、trips 50/55/62/70/80/85 °C、アイドル時 50 °C 未満でファン停止（純正は 45 °C・pwm 102・約 8900 rpm）。passive 95 °C と critical 115 °C は変更なし。純正 DTB は `.dtb.stock` として保持し、SD カードの FAT パーティションから復元可能。
 
 ## Status

@@ -2,7 +2,7 @@
 /plugin/;
 
 /*
- * Omarchy-duolite quiet fan curve for the Retroid Pocket Duo Lite.
+ * Omarchy-duolinux quiet fan curve for the Retroid Pocket Duo Lite.
  *
  * Merged at build time into sm6125-retroid-pocket-duo-lite.dtb.
  * OpenABL currently parses but does NOT apply boot-time overlays

@@ -7,7 +7,7 @@ rebuild of the current live Duo: the live system has later fixes listed in
 to be folded in.
 
 The user-side live overlay lives in this repo at `overlay/alarm/` (Hyprland,
-lowerdeck units, pro-audio). This directory's `overlay/` is the **system**
+duodeck units, pro-audio). This directory's `overlay/` is the **system**
 overlay used when building the Stage B ALARM image (`etc/`, `/usr/local/bin`,
 USB-gadget sshd, firstboot, diag, modem helpers).
 

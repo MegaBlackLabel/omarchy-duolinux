@@ -49,7 +49,7 @@ Box paths:
 1. Keep the box copy already at `backups/sm6125-retroid-pocket-duo-lite.dtb.stock`.
 2. On the Duo, copy the live file to two places (same SD, two filesystems):
    - FAT `/boot`: `dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock`
-   - ext4 `/` (STORAGE, mmcblk0p2): `/var/backups/omarchy-duolite/sm6125-retroid-pocket-duo-lite.dtb.stock`
+   - ext4 `/` (STORAGE, mmcblk0p2): `/var/backups/omarchy-duolinux/sm6125-retroid-pocket-duo-lite.dtb.stock`
 3. Verify both backups hash to the stock sha256 above.
 4. Optionally also copy the stock and quiet blobs off to mbl-k12 after this.
 
@@ -69,13 +69,13 @@ Do not reboot until れいなさん confirms the install hash.
     findmnt -n -o LABEL /boot | grep -qx ROCKNIX || { echo "FATAL: /boot label is not ROCKNIX"; exit 1; }
     have=$(sha256sum "$SRC" | awk '{print $1}')
     [ "$have" = "$STOCK_HASH" ] || { echo "FATAL: live DTB hash $have != stock $STOCK_HASH"; exit 1; }
-    mkdir -p /var/backups/omarchy-duolite
+    mkdir -p /var/backups/omarchy-duolinux
     cp -p "$SRC" /boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock
-    cp -p "$SRC" /var/backups/omarchy-duolite/sm6125-retroid-pocket-duo-lite.dtb.stock
+    cp -p "$SRC" /var/backups/omarchy-duolinux/sm6125-retroid-pocket-duo-lite.dtb.stock
     sync
     sha256sum "$SRC" \
       /boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock \
-      /var/backups/omarchy-duolite/sm6125-retroid-pocket-duo-lite.dtb.stock
+      /var/backups/omarchy-duolinux/sm6125-retroid-pocket-duo-lite.dtb.stock
     echo BACKUP_OK
     ENDREMOTE
 
@@ -131,7 +131,7 @@ OpenABL itself does not need this DTB to show its menu. Android on eMMC is untou
      (or copy the box file `.../backups/sm6125-retroid-pocket-duo-lite.dtb.stock`).
    - Safely eject, reinsert, boot Linux as usual (Vol- for the OpenABL menu if needed).
 3. If the FAT backup is missing, use the box stock copy (hash c3c1635a...) or the
-   STORAGE copy at `/var/backups/omarchy-duolite/` after mounting p2 (STORAGE) on a PC.
+   STORAGE copy at `/var/backups/omarchy-duolinux/` after mounting p2 (STORAGE) on a PC.
 
 Do not run `toolkit/kernel/install-patched-dtb.sh` from duolinux — that script
 writes eMMC `mmcblk1p88`.
