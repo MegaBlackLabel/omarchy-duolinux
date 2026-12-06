@@ -1,0 +1,12 @@
+[Unit]
+Description=Duo Lite user ALSA route restore + PipeWire pro-audio re-apply
+After=pipewire.service wireplumber.service
+Wants=pipewire.service wireplumber.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/alarm/.local/bin/duo-alsa-route.sh
+
+[Install]
+WantedBy=default.target

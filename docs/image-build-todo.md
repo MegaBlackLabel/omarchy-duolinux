@@ -49,7 +49,14 @@ reviewed.
 - [ ] **User-side overlay (see `docs/live-user-config.md` and `overlay/alarm/`):**
   - omarchy-lowerdeck autostart (`duo-lowerdeck.sh`), `lowerdeck.service`,
     `lowerdeck-watchdog` timer/service, `duo-pin-dsi1` service/script.
+    Enable `duo-pin-dsi1.service` only. Do not enable `lowerdeck.service` or
+    `lowerdeck-watchdog.timer`; `duo-lowerdeck.sh` (from Hyprland autostart)
+    starts both when the session begins.
   - `duo-dsi1-menus.lua` plus `require("hypr.duo-dsi1-menus")` in
     `hyprland.lua`.
-  - `input.lua` cursor: `hide_on_touch = false` and `hide_on_key_press = false`.
+  - `input.lua`: map `himax-touchscreen` to DSI-1 and `generic-ft5x06-(a0)`
+    to DP-1; cursor `hide_on_touch = false` and `hide_on_key_press = false`.
+  - Pro-audio persistence: `50-duo-lite-audio.conf`, `duo-alsa-route.sh`,
+    `duo-alsa-route.service` (enable for `default.target`), and the user
+    `~/.config/alsa/asound.state`. Do not overwrite `/var/lib/alsa/asound.state`.
   - After installing voxtype (optional): `voxtype config set osd.enabled false`.

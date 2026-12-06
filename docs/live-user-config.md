@@ -3,8 +3,9 @@
 Files under `overlay/alarm/` reproduce today's Duo Lite user configuration
 on a new image. They are the copies shipped in
 [omarchy-lowerdeck](https://github.com/MegaBlackLabel/omarchy-lowerdeck)
-(`e92a7bf` and later) plus the Hypr input / autostart / voxtype notes from
-the live install. No secrets or models are included.
+(`e92a7bf` and later) plus the Hypr input / autostart / voxtype notes and
+the pro-audio persistence files from the live install. No secrets or models
+are included. `asound.state` is mixer routing only (no passwords or keys).
 
 Install as user `alarm` (paths in the units are hardcoded to `/home/alarm`).
 
@@ -12,8 +13,17 @@ Install as user `alarm` (paths in the units are hardcoded to `/home/alarm`).
 
 ```
 install -m 0755 overlay/alarm/.local/bin/* ~/.local/bin/
-install -m 0644 overlay/alarm/.config/hypr/duo-dsi1-menus.lua ~/.config/hypr/
-install -m 0644 overlay/alarm/.config/systemd/user/* ~/.config/systemd/user/
+install -m 0644 overlay/alarm/.config/hypr/duo-dsi1-menus.lua \
+  overlay/alarm/.config/hypr/input.lua ~/.config/hypr/
+install -m 0644 overlay/alarm/.config/systemd/user/*.service \
+  overlay/alarm/.config/systemd/user/*.timer ~/.config/systemd/user/
+install -d ~/.config/systemd/user/default.target.wants
+ln -sfn /home/alarm/.config/systemd/user/duo-alsa-route.service \
+  ~/.config/systemd/user/default.target.wants/duo-alsa-route.service
+install -D -m 0644 overlay/alarm/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf \
+  ~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf
+install -D -m 0644 overlay/alarm/.config/alsa/asound.state \
+  ~/.config/alsa/asound.state
 ```
 
 Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
@@ -26,9 +36,13 @@ Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
 
 `overlay/alarm/.config/hypr/input.lua` is the Duo personal override file
 loaded by `require("hypr.input")`. If the image already has an `input.lua`
-with other overrides, merge the `cursor` block instead of overwriting.
+with other overrides, merge these blocks instead of overwriting:
 
 ```
+-- Duo Lite: tie each touch panel to its screen
+hl.device({ name = "himax-touchscreen", output = "DSI-1" })
+hl.device({ name = "generic-ft5x06-(a0)", output = "DP-1" })
+
 hl.config({
   cursor = {
     hide_on_touch = false,
@@ -37,16 +51,45 @@ hl.config({
 })
 ```
 
-Enable the user units (linger is not required if autologin starts a graphical
-session):
+## User units
+
+`duo-pin-dsi1.service` and `duo-alsa-route.service` are enabled (the latter
+via `default.target.wants`, as on the live install). Linger is not required
+if autologin starts a graphical session:
 
 ```
 systemctl --user daemon-reload
-systemctl --user enable --now lowerdeck.service duo-pin-dsi1.service lowerdeck-watchdog.timer
+systemctl --user enable --now duo-pin-dsi1.service duo-alsa-route.service
 ```
+
+Do **not** enable `lowerdeck.service` or `lowerdeck-watchdog.timer`. On the
+live system both stay disabled as unit files. Hyprland autostart runs
+`duo-lowerdeck.sh`, which starts `lowerdeck.service` (`Restart=always`) and
+then `lowerdeck-watchdog.timer` (and will also start `duo-pin-dsi1.service`
+if it is not already up).
 
 The lowerdeck binary itself comes from the omarchy-lowerdeck build, not this
 repo. Install it to `~/.local/bin/lowerdeck`.
+
+## Pro-audio persistence
+
+The built-in card (`alsa_card.platform-sound` / RetroidPocketDuoLite) must
+stay on the `pro-audio` profile with S16LE / 48 kHz on the speaker playback
+node (`pro-output-0`, 2ch) and the DMIC capture node (`pro-input-2`, 1ch).
+Without that, PipeWire negotiates S24 packing that this card quantizes badly.
+
+Live paths (mirrored under `overlay/alarm/`):
+
+- `~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf` — forces
+  `device.profile = "pro-audio"` and the format / rate / channel counts.
+- `~/.local/bin/duo-alsa-route.sh` and
+  `~/.config/systemd/user/duo-alsa-route.service` (WantedBy=`default.target`,
+  enabled). After WirePlumber is up, the unit restores
+  `~/.config/alsa/asound.state` and re-applies the profile / default
+  sink and source.
+- `~/.config/alsa/asound.state` — user-scope mixer routes. Do **not**
+  overwrite `/var/lib/alsa/asound.state`; the system `alsa-restore` unit
+  still owns that file.
 
 ## Voxtype (OSD off)
 
@@ -64,6 +107,11 @@ paths). The model file is not shipped here.
 
 - Menus / pin: restore `~/.config/hypr/hyprland.lua.bak-menudp1` (or
   `.bak-nowarp`) and remove `duo-dsi1-menus.lua`.
-  `systemctl --user disable --now duo-pin-dsi1.service lowerdeck-watchdog.timer`
+  `systemctl --user disable --now duo-pin-dsi1.service`
+  (`lowerdeck-watchdog.timer` is not enabled; stop it if it is running).
 - Autostart: `cp ~/.config/hypr/autostart.lua.bak-wvkbd ~/.config/hypr/autostart.lua`
-  then `systemctl --user stop lowerdeck.service` and `~/.local/bin/duo-osk.sh`
+  then `systemctl --user stop lowerdeck.service lowerdeck-watchdog.timer` and
+  `~/.local/bin/duo-osk.sh`.
+- Audio: remove `~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf`,
+  `systemctl --user disable --now duo-alsa-route.service`, then
+  `pactl set-card-profile alsa_card.platform-sound off`.

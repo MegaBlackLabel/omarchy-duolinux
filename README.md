@@ -30,7 +30,7 @@ Omarchy's beautiful, opinionated Hyprland desktop is what we're bringing to this
 
 ## Status
 
-🚧 Work in progress. See `docs/image-build-todo.md` for items to fold into the next SD image, `docs/quiet-boot.md` for the Plymouth quiet-boot change, and `docs/live-user-config.md` / `overlay/alarm/` for the live user-side config (lowerdeck, menu pin, cursor).
+🚧 Work in progress. See `docs/image-build-todo.md` for items to fold into the next SD image, `docs/quiet-boot.md` for the Plymouth quiet-boot change, and `docs/live-user-config.md` / `overlay/alarm/` for the live user-side config (lowerdeck, menu pin, cursor, pro-audio).
 
 > ⚠️ This repository does not redistribute vendor firmware blobs. Follow the instructions to obtain them yourself.
 > ⚠️ Do not touch the internal eMMC (Android) unless you know exactly what you are doing and have backups.

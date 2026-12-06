@@ -6,6 +6,10 @@
 -- hide_on_key_press = false: typing on the deck would otherwise hide the cursor.
 -- Approved for the live install; include it so a new image matches that behaviour.
 
+-- Duo Lite: tie each touch panel to its screen
+hl.device({ name = "himax-touchscreen", output = "DSI-1" })
+hl.device({ name = "generic-ft5x06-(a0)", output = "DP-1" })
+
 hl.config({
   cursor = {
     hide_on_touch = false,
