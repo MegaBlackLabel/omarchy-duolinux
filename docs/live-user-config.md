@@ -24,7 +24,21 @@ install -D -m 0644 overlay/alarm/.config/wireplumber/wireplumber.conf.d/50-duo-l
   ~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf
 install -D -m 0644 overlay/alarm/.config/alsa/asound.state \
   ~/.config/alsa/asound.state
+install -D -m 0644 overlay/alarm/.config/omarchy/shell.toml \
+  ~/.config/omarchy/shell.toml
 ```
+
+`~/.config/omarchy/shell.toml` is the user override that survives theme
+switches; the overlay ships `[font] base-size = 16` (Omarchy's default is
+12). If the image already has settings in that file, merge the `[font]`
+section instead of overwriting. To scale GTK apps and terminals to match,
+run once:
+
+```
+omarchy-display-text-size 16   # shell + GTK scaling + terminal point size
+```
+
+(`omarchy-display-text-size reset` returns everything to 12px.)
 
 Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
 
