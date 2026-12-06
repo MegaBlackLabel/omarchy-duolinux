@@ -40,7 +40,7 @@ Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 - On-screen keyboard + trackpad for the lower screen (GPUI layer-shell, virtual-keyboard, fcitx5 + Mozc candidate bar).
 - Current `origin/main` at handoff: `e616cf1` (“Build on the Ubuntu dev host and drop personal identifiers”).
-- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-07 02:44 JST) sha256 `be18eca6844d98fffcd9a5fb45d1f5341fbd1155b8214840474558500c069e94`, renamed from lowerdeck (units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`). The previous app is kept as `~/.local/bin/lowerdeck.bak-rename` with its units/autostart/log as `.bak-rename`.
+- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-07 08:04 JST) sha256 `7887bbb7819b15757582546bbe146ca7c2dce57d05b757af4d9ff1121ebdbb07`, cross-built on zx01 (`cargo build --release --target aarch64-unknown-linux-gnu -p duodeck`, 11m39s) and installed by a boot watcher after the Duo came up. Units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`. The previous lowerdeck app is kept as `.bak-rename` (binary/units/autostart/log).
 - The duodeck binary is **not** shipped in omarchy-duolinux; build it from omarchy-duodeck and install to `~/.local/bin/duodeck`.
 
 ## Device access
