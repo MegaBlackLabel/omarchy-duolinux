@@ -41,13 +41,13 @@
 
 ## lowerdeck（下画面キーボード / パッド）
 
-- [x] ライブは wvkbd から omarchy-lowerdeck に切替済み。`origin/main` は `e92a7bf`。ライブバイナリ sha256 `01cb348776f2b3005f806b1bdcd10f77d26ad107967ac50aaaf2c1f40946b28f`
+- [x] ライブは wvkbd から omarchy-lowerdeck に切替済み。`origin/main` は `e92a7bf`。ライブバイナリ sha256 `3a741ebb9c3469c3f1e98ee340da1cc8b31f450fbdaf783eb73b673e69980bf3`（2026-12-06 23:12 JST、テーマ hot reload 追加後の作業ツリーを Duo 上で native ビルド。未コミット。前版 `01cb3487…` は `lowerdeck.bak-pre-theme`）
 - [x] fcitx5 + Mozc。autostart は `duo-lowerdeck.sh`
 - [x] パッド: 2本指タップで右クリック、タップドラッグ（2本目はすぐ押下せず、`tap-drag-hold-ms` デフォルト180ms 静止後にドラッグ開始）、3本スワイプでスクロール
 - [x] 2回目のタップでパネルが閉じる問題: 最初は tap-drag hold を入れたが、本命は DP-1 上の dismiss レイヤー。lowerdeck の restack で修正。ユーザー確認「なおったよ」。検証はコンポジタ経由（uinput を DP-1 にライブマップ）
 - [ ] 実アプリ（ファイルマネージャ / ブラウザ）でのドラッグ＆ドロップの目視確認
 - [ ] Hide キー / SIGUSR による表示切替 / 入力メソッド連動の自動表示は未実装（lowerdeck `docs/STATUS.md`）
-- [ ] テーマのホットリロードは未実装（再起動が必要）
+- [x] テーマのホットリロード（`ThemeWatcher`、1秒ポーリング、再起動不要）。2026-12-06 23:12 JST にライブへデプロイし、`omarchy-theme-set` の切替で同一 pid のまま再描画を確認（lowerdeck `docs/STATUS.md`）
 - [ ] ライブに残っている `~/.local/bin/lowerdeck.gz.part`（約4.8MB の転送残骸）の削除は、許可を得てから
 
 ## オーディオ

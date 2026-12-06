@@ -40,7 +40,7 @@ Sibling repo: https://github.com/MegaBlackLabel/omarchy-lowerdeck
 
 - On-screen keyboard + trackpad for the lower screen (GPUI layer-shell, virtual-keyboard, fcitx5 + Mozc candidate bar).
 - Current `origin/main` at handoff: `e92a7bf` (“Don't warp the pointer when refocusing DSI-1 after a deck touch”).
-- Live binary on the Duo (`~/.local/bin/lowerdeck`, 2026-12-06) sha256 `01cb348776f2b3005f806b1bdcd10f77d26ad107967ac50aaaf2c1f40946b28f`, matching the e92a7bf deploy record in that repo’s `docs/STATUS.md`.
+- Live binary on the Duo (`~/.local/bin/lowerdeck`, 2026-12-06 23:12 JST) sha256 `3a741ebb9c3469c3f1e98ee340da1cc8b31f450fbdaf783eb73b673e69980bf3`, built on the Duo from the working tree that adds theme hot reload (not committed yet; previous `01cb3487…` = `e92a7bf` is kept as `~/.local/bin/lowerdeck.bak-pre-theme`).
 - The lowerdeck binary is **not** shipped in omarchy-duolite; build it from omarchy-lowerdeck and install to `~/.local/bin/lowerdeck`.
 
 ## Device access
