@@ -39,8 +39,8 @@ This repository: https://github.com/MegaBlackLabel/omarchy-duolinux
 Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 - On-screen keyboard + trackpad for the lower screen (GPUI layer-shell, virtual-keyboard, fcitx5 + Mozc candidate bar).
-- Current `origin/main` at handoff: `e616cf1` (“Build on the Ubuntu dev host and drop personal identifiers”).
-- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-07 08:04 JST) sha256 `7887bbb7819b15757582546bbe146ca7c2dce57d05b757af4d9ff1121ebdbb07`, cross-built on zx01 (`cargo build --release --target aarch64-unknown-linux-gnu -p duodeck`, 11m39s) and installed by a boot watcher after the Duo came up. Units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`. The previous lowerdeck app is kept as `.bak-rename` (binary/units/autostart/log).
+- Current `origin/main` at handoff: `f4eb8be` (“fix(deck): confirm the main-monitor focus before opening menus and panels”, 2026-12-08).
+- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-08 01:19 JST) sha256 `f14b9b36e726e26c95d23b75442e520fa01dd7392b3d55a0a0ef418c3c4a16f6`, cross-built on zx01 (`cargo build --release --target aarch64-unknown-linux-gnu -p duodeck`, 3m46s incremental) and scp + `systemctl --user restart duodeck.service`. Units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`. The previous lowerdeck app is kept as `.bak-rename` (binary/units/autostart/log).
 - The duodeck binary is **not** shipped in omarchy-duolinux; build it from omarchy-duodeck and install to `~/.local/bin/duodeck`.
 
 ## Device access
@@ -136,7 +136,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 ## Lessons learned (do not regress)
 
 - **Verify input fixes through the real compositor path.** Injecting events only into duodeck is not enough. Use a uinput virtual touchscreen mapped live to DP-1.
-- **Omarchy Quickshell overlays** (`omarchy-keyboard-panel-dismiss`, `omarchy-menu`) open on the *focused* monitor. A pad tap can move focus to DP-1, so menus appear on the bottom screen and a dismiss layer can sit above duodeck (second tap closed the panel). Fixes: duodeck recreates its layer-shell role so it restacks above the dismiss layer; `duo-pin-dsi1.service` watches Hyprland `socket2` for `focusedmon>>DP-1` and refocuses DSI-1.
+- **Omarchy Quickshell overlays** (`omarchy-keyboard-panel-dismiss`, `omarchy-menu`) open on the *focused* monitor. A pad tap can move focus to DP-1, so menus appear on the bottom screen and a dismiss layer can sit above duodeck (second tap closed the panel). Fixes: duodeck recreates its layer-shell role so it restacks above the dismiss layer; `duo-pin-dsi1.service` watches Hyprland `socket2` for `focusedmon>>DP-1` and refocuses DSI-1. In addition, `run_on_main` no longer sleeps a fixed 150 ms: it polls `hyprctl monitors -j` every 10 ms (max 300 ms) until the focused monitor is DSI-1 before dispatching the command, so a menu summoned right after a deck touch still opens on DSI-1.
 - **`cursor:no_warps = true`** is required. Refocusing DSI-1 otherwise warps the pointer to the monitor centre (`warp_on_monitor_change = 0` was not enough on Hyprland 0.57.2 for this focus path). It also disables warp-on-window-switch.
 - **Wayland `Protocol error`:** duodeck could stay alive, spin (~60% CPU), and fill a log (~894 MB) with the layer gone. It must **exit on protocol/dispatch error**. `Restart=always` / `RestartSec=1` plus a 5 s watchdog bring it back.
 - **Plymouth on this DRM:** parking a second head works under X11 fake multi-head, but not on the Duo panels. Blank the bottom backlight during splash instead. A missing `ScriptFile` (`omarchy.script`) once hid the logo on both screens; the installer must point at `omarchy-duo.script`.
@@ -149,11 +149,9 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
 - voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
 - Power saving is waiting for the owner to pick items: brightness, idle dim, screensaver, blur/animations, CPU cap, Wi-Fi powersave, bar modules, Bluetooth.
-- A menu summoned in the same instant as a bottom-screen touch can still land on DP-1.
 - Optional: shorten the ~20 s logo hold after Hyprland starts.
 - Leftover `~/.local/bin/duodeck.gz.part` on the Duo (do not delete without asking).
 - duodeck: Hide key / SIGUSR show-hide / input-method auto-show, and theme hot-reload, are not implemented (`omarchy-duodeck` `docs/STATUS.md`).
-- Finger confirmation of the no-warp pad fix is still a review leftover (uinput verification was done).
 
 ## Handoff convention
 
