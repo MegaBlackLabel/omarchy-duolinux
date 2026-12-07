@@ -158,6 +158,29 @@ voxtype config set osd.enabled false        # OSD would cover a panel
 Do not copy a live voxtype config into the image (it may contain machine-local
 paths). The model file is not shipped here.
 
+## Two backlights (brightness link)
+
+The Duo Lite has two independent backlights: the top panel's platform PWM
+(`/sys/class/backlight/backlight`) and the bottom panel's
+`/sys/class/backlight/serial0-0`. Omarchy's brightness keys and panels drive
+only the device that `omarchy-hw-display` picks (the top), so the bottom stayed
+at its own level.
+
+`duo-brightness-link.service` keeps them at the same percentage: it polls the
+top's `brightness` every 0.5 s and writes the matching value to the bottom,
+re-asserting after boot if the Plymouth restore wrote the bottom last.
+
+```
+sudo install -m755 duo-brightness-link /usr/local/bin/duo-brightness-link
+sudo install -m644 duo-brightness-link.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now duo-brightness-link
+```
+
+Files: `image-build/overlay/usr/local/bin/duo-brightness-link` and
+`image-build/overlay/etc/systemd/system/duo-brightness-link.service`.
+Verified 2026-12-08: setting the top to 50% gave top 128/255 and bottom
+128/255; back to 21% gave both 54/255.
+
 ## Omarchy bar touch taps
 
 The bar's drag gestures used a 4 logical px threshold, so a finger tap that

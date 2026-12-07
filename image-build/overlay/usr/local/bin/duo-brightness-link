@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Keep the Duo Lite's two backlights at the same percentage.
+
+The top panel (platform PWM, class backlight "backlight") is the one Omarchy's
+brightness keys and panels drive. The bottom panel (DP-1 / serial0-0) has its
+own backlight and is not touched by them, so it stayed at whatever level it
+had. This poller mirrors the top's percentage onto the bottom; it also
+re-asserts it if another boot service writes the bottom after us.
+"""
+import pathlib
+import sys
+import time
+
+TOP = pathlib.Path("/sys/class/backlight/backlight")
+BOTTOM = pathlib.Path("/sys/class/backlight/serial0-0")
+
+
+def num(path):
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def main():
+    while True:
+        top = num(TOP / "brightness")
+        top_max = num(TOP / "max_brightness")
+        bottom = num(BOTTOM / "brightness")
+        bottom_max = num(BOTTOM / "max_brightness")
+        if None not in (top, top_max, bottom, bottom_max) and top_max > 0 and bottom_max > 0:
+            percent = round(100 * top / top_max)
+            target = max(1, round(percent * bottom_max / 100))
+            if bottom != target:
+                try:
+                    (BOTTOM / "brightness").write_text(f"{target}\n")
+                except OSError as error:
+                    print(f"duo-brightness-link: {error}", file=sys.stderr)
+        time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()

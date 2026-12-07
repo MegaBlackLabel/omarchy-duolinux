@@ -141,6 +141,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 - **`cursor:no_warps = true`** is required. Refocusing DSI-1 otherwise warps the pointer to the monitor centre (`warp_on_monitor_change = 0` was not enough on Hyprland 0.57.2 for this focus path). It also disables warp-on-window-switch.
 - **Wayland `Protocol error`:** duodeck could stay alive, spin (~60% CPU), and fill a log (~894 MB) with the layer gone. It must **exit on protocol/dispatch error**. `Restart=always` / `RestartSec=1` plus a 5 s watchdog bring it back.
 - **Bar taps need Qt's drag distance.** The Omarchy bar treated 4 logical px of finger drift as a reorder drag and swallowed the click (menus/audio opened inconsistently, worse near a window because off-bar taps hit it). Live fix: `scripts/omarchy/bar-touch-drag-threshold.sh` (PR #20316, 10 px), re-apply after omarchy upgrades. Verified with uinput: drift <=10 px opens, 11 px still drags.
+- **Two backlights.** The top (`/sys/class/backlight/backlight`) and the bottom (`serial0-0`) are independent; Omarchy drives only the top via `omarchy-hw-display`. `duo-brightness-link.service` mirrors the top percentage onto the bottom every 0.5 s (root service; the sysfs files are root-only).
 - **Plymouth on this DRM:** parking a second head works under X11 fake multi-head, but not on the Duo panels. Blank the bottom backlight during splash instead. A missing `ScriptFile` (`omarchy.script`) once hid the logo on both screens; the installer must point at `omarchy-duo.script`.
 
 ## Open issues
