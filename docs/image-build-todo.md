@@ -60,5 +60,6 @@ reviewed.
     `duo-alsa-route.service` (enable for `default.target`), and the user
     `~/.config/alsa/asound.state`. Do not overwrite `/var/lib/alsa/asound.state`.
   - After installing voxtype (optional): `voxtype config set osd.enabled false`, `voxtype config set audio.device pipewire`, `voxtype config set whisper.language ja` (see `live-user-config.md`).
+  - Run `scripts/omarchy/bar-touch-drag-threshold.sh` (omarchy bar drag threshold 4px -> Qt startDragDistance) and `omarchy-restart-shell`; re-run after omarchy upgrades (issue #20310, fix PR #20316).
 - [ ] 16px text: ship `overlay/alarm/.config/omarchy/shell.toml` (`[font] base-size = 16`) and run `omarchy-display-text-size 16` once in the image (shell + GTK + terminals).
 - [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks duodeck and blinks the deck.

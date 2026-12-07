@@ -135,6 +135,28 @@ voxtype config set osd.enabled false        # OSD would cover a panel
 Do not copy a live voxtype config into the image (it may contain machine-local
 paths). The model file is not shipped here.
 
+## Omarchy bar touch taps
+
+The bar's drag gestures used a 4 logical px threshold, so a finger tap that
+drifted a few pixels became a reorder/bar-move drag and the click was dropped
+(omarchy issue #20310). The live Bar.qml now uses Qt's platform drag distance
+(10 px) instead, from the upstream fix PR #20316:
+
+```
+scripts/omarchy/bar-touch-drag-threshold.sh   # sudo; applies both lines
+omarchy-restart-shell
+```
+
+Measured on the Duo with a uinput virtual touchscreen on the audio icon: before
+the patch a tap drifting 8x3 px (Manhattan 11) never opened the panel (4/4
+swallowed), a 2x1 px drift did; after the patch drift up to 10 px opens and
+11 px still counts as a deliberate drag.
+
+`/usr/share/omarchy/shell/plugins/bar/Bar.qml` is owned by the `omarchy`
+package, so an upgrade that ships that file reverts the patch. Re-run the
+script after omarchy upgrades (and include it in the image build). Backup:
+`/var/backups/omarchy-duolinux/Bar.qml.bak-pre-touchdrag`.
+
 ## Rollback (live)
 
 - Menus / pin: restore `~/.config/hypr/hyprland.lua.bak-menudp1` (or
