@@ -179,7 +179,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now duo-brightness-link
 Files: `image-build/overlay/usr/local/bin/duo-brightness-link` and
 `image-build/overlay/etc/systemd/system/duo-brightness-link.service`.
 Verified 2026-12-08: setting the top to 50% gave top 128/255 and bottom
-128/255; back to 21% gave both 54/255.
+128/255; back to 21% gave both 54/255. The owner also confirmed the brightness
+keys now move both screens together.
 
 ## Omarchy bar touch taps
 
