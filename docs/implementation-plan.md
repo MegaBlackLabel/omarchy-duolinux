@@ -37,7 +37,6 @@
 - [x] メニューが下画面に出る問題: Omarchy のオーバーレイはフォーカス中の出力に乗る。`duo-pin-dsi1.service` が `socket2` の `focusedmon>>DP-1` を見て DSI-1 に戻す
 - [x] 再フォーカスでカーソルが画面中央へ飛ぶ問題: `cursor:no_warps = true`（`duo-dsi1-menus.lua`）。uinput 仮想タッチで検証済み
 - [x] パッドを実指で触ったときの no-warp 再確認（uinput 検証済み。2026-12-08 オーナー確認）
-- [ ] タッチと同時に出したメニューが DP-1 に乗るレースは残件
 - [x] タッチと同時に出したメニューが DP-1 に乗るレース: duodeck の `run_on_main` を固定 150ms 待ちから「`hyprctl monitors -j` の focused が DSI-1 になるまで 10ms 刻みで待つ（最大300ms）」に変更（duodeck `run_on_main`）。`hl.dsp.focus({monitor="DP-1"})` 直後にデッキのメニューをタップしても、`omarchy-menu` レイヤは DSI-1 (0 0 1200 675) にだけ出るのを実機で確認（2026-12-07）。理論上は確認後にフォーカスが動く余地は残る
 
 ## duodeck（下画面キーボード / パッド）
