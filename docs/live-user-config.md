@@ -105,6 +105,29 @@ Live paths (mirrored under `overlay/alarm/`):
   overwrite `/var/lib/alsa/asound.state`; the system `alsa-restore` unit
   still owns that file.
 
+## Touch mapping (top screen rotation)
+
+DSI-1 is rotated (`transform = 1`, 1200x675 logical on the 1080x1920 panel).
+Hyprland 0.57.2 maps touch coordinates to the monitor **without applying the
+output transform**, so top-screen taps used to land unrotated: a tap on the
+audio panel's slider at logical (900,194) was received as (361,183) — outside
+the card — and merely dismissed the panel.
+
+`~/.config/hypr/input.lua` now pins the per-device rotation:
+
+```lua
+hl.device({ name = "himax-touchscreen", output = "DSI-1", transform = 1 })
+```
+
+`transform = 1` is the libinput calibration matrix `(x, y) -> (1 - y, x)`
+(`InputManager.hpp` MATRICES), which matches the display rotation. Verified
+with a virtual touch device carrying the same calibration: injecting the raw
+point at (301, 272) per mille landed on the slider at (874, 203) and changed
+the volume. The bottom screen's ft5x06 keeps the default (0).
+
+Reload applies it: `hyprctl reload`. Rollback:
+`~/.config/hypr/input.lua.bak-touchtransform`.
+
 ## Voxtype (dictation)
 
 voxtype is optional (AUR / CPU build + a model). The live install runs
