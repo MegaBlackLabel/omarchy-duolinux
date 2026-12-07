@@ -147,7 +147,7 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 
 - Rebuild the SD image so it includes today’s live fixes (duodeck, quiet boot, quiet fan, user overlay, packages, sshd/Tailscale).
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
-- Voice / voxtype end-to-end is parked (optional; if installed, `voxtype config set osd.enabled false`).
+- voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
 - Power saving is waiting for the owner to pick items: brightness, idle dim, screensaver, blur/animations, CPU cap, Wi-Fi powersave, bar modules, Bluetooth.
 - A menu summoned in the same instant as a bottom-screen touch can still land on DP-1.
 - Optional: shorten the ~20 s logo hold after Hyprland starts.

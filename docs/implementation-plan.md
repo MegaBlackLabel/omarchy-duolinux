@@ -93,6 +93,6 @@
 - [x] `docs/live-user-config.md` に、duodeck / watchdog は autostart が start すること、タッチ割り当て、オーディオファイルを記載
 - [x] 他の AI が続きをできるように `AGENTS.md`、本計画、`image-build/` のスクリプトと資料をリポジトリへ入れる（2026-12-06）
 - [x] 許可された zx01 の `~/develop/omarchy-duolinux` にリポジトリを置く（同じ作業）
-- [ ] 音声（voxtype）のエンドツーエンド試験は保留。入れるなら `voxtype config set osd.enabled false`（ライブ設定は機内パスを含むことがあるのでイメージにコピーしない）
+- [x] 音声（voxtype）のエンドツーエンド試験: 2026-12-08 に実機で通した（null sink + remap source を `wpctl set-default` で既定ソースにして WAV を注入 → whisper tiny で文字起こし → wtype でフォーカス中の端末へ入力）。必要な設定は `audio.device=pipewire`（ALSA `default` は stream type 非対応で失敗）、`whisper.language=ja`、`osd.enabled=false`。詳細は `docs/live-user-config.md`
 
 フラッシュ・実機の boot 変更・残骸ファイルの削除は、いずれも開発者の明示許可のあと。

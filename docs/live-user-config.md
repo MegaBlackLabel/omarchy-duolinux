@@ -105,14 +105,32 @@ Live paths (mirrored under `overlay/alarm/`):
   overwrite `/var/lib/alsa/asound.state`; the system `alsa-restore` unit
   still owns that file.
 
-## Voxtype (OSD off)
+## Voxtype (dictation)
 
-Dictation is optional (AUR / CPU build + a model). After it is installed, turn
-the on-screen OSD off so it does not cover a panel:
+voxtype is optional (AUR / CPU build + a model). The live install runs
+`voxtype 1.3.2` with `ggml-tiny.bin` (`voxtype` user service, hotkeys disabled;
+Hyprland owns the keys). Live settings that were needed to make it work:
 
 ```
-voxtype config set osd.enabled false
+voxtype config set audio.device pipewire   # ALSA "default" is rejected: "requested stream type is not supported"
+voxtype config set whisper.language ja      # auto-detected ru from quiet/echoey audio
+voxtype config set osd.enabled false        # OSD would cover a panel
 ```
+
+- `device = "pipewire"` is cpal's PipeWire device (it opens the default source).
+  `plughw:…` / `sysdefault` names are not found; only `pipewire` is accepted.
+- Output mode `type` uses `wtype`; it needs a UTF-8 locale (`LANG=ja_JP.UTF-8`
+  is set in the systemd user environment). Without it, Japanese text fails with
+  `Failed to deencode input argv`.
+- End-to-end verified 2026-12-08: a 16 kHz WAV was fed into a null sink +
+  remap source set as the default source with `wpctl set-default`, the daemon
+  recorded it, whisper transcribed it, and `wtype` typed the text into a focused
+  terminal (Return to flush). The `tiny` model makes occasional kanji slips
+  (`便当生` for `弁当制`, `半倍` for `販売`); use `whisper.model small` if accuracy
+  matters more than CPU time.
+- Default source must be restored after such a test
+  (`wpctl set-default 43` = `alsa_input.platform-sound.pro-input-2`); the live
+  state was restored.
 
 Do not copy a live voxtype config into the image (it may contain machine-local
 paths). The model file is not shipped here.
