@@ -2,7 +2,11 @@
 # Lock at session start unless explicitly disabled. Recovery: remove the
 # root-owned marker (or boot with duo.nolock=1) and reboot.
 set -uo pipefail
-grep -q 'duo.nolock=1' /proc/cmdline 2>/dev/null && exit 0
+if grep -q 'duo.nolock=1' /proc/cmdline 2>/dev/null; then
+    # Recovery boot: no startup lock, and no sleep lock for this session.
+    systemctl --user mask --runtime omarchy-sleep-lock.service >/dev/null 2>&1 || true
+    exit 0
+fi
 [ -e /var/lib/duo/debug ] && exit 0
 [ -e /var/lib/duo/lock-at-start ] || exit 0
 export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
