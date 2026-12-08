@@ -25,7 +25,7 @@
 - [x] Plymouth テーマ `omarchy-duo`: 非プライマリヘッドを退避し、ポートレート（DSI-1）優先、だめなら面積最大。ロゴはそのヘッドの幾何で中央寄せ
 - [x] インストーラが欠落した `omarchy.script` を指して両画面のロゴが消えた不具合を修正（`omarchy-duo.script` と互換シンボリックリンク）
 - [x] DRM ではヘッド退避だけでは下画面にロゴが残るため、スプラッシュ中は下画面バックライト（`serial0-0` / `panel-bottom` のみ）を消灯。上画面 PWM は書かない。ユーザー確認「直ったね」（2026-12-06）
-- [ ] Hyprland 起動後にロゴが約20秒残るのを短縮する（任意。hold はソケット待ちまたは最大45秒）
+- [x] 2026-12-08 `duo-plymouth-hold` を `Type=simple` に変更（oneshot だと hold の終了まで multi-user/graphical が待ち、uwsm の graphical.target 60秒待ちがタイムアウトして Hyprland が起動しなかった）。TIMEOUT=90、ソケット検出後 0.2 秒で quit。実測: hold は `exiting: hyprland`（20:37:31）、Wayland ソケット 20:37:33 でタイムアウトなし。残る約19秒は Hyprland 自身の初期化で、これ以上縮めると黒画面になる
 
 バックアップと切り戻しは `docs/quiet-boot.md`。テーマだけ戻すなら `/etc/plymouth/plymouthd.conf` の `Theme=omarchy`。
 
@@ -53,7 +53,7 @@
 - [x] パネルを開いたときの Deck blink: Omarchy の dismiss twin を DP-1 に出さない（`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`、`omarchy-restart-shell`）。2026-12-07 00:30 JST に適用、restack 0 を確認
 - [x] Omarchy のテキストサイズ 16px（`overlay/alarm/.config/omarchy/shell.toml`、`omarchy-display-text-size 16`）
 - [x] テーマのホットリロード（`ThemeWatcher`、1秒ポーリング、再起動不要）。2026-12-06 23:12 JST にライブへデプロイし、`omarchy-theme-set` の切替で同一 pid のまま再描画を確認（duodeck `docs/STATUS.md`）
-- [ ] ライブに残っている `~/.local/bin/duodeck.gz.part`（約4.8MB の転送残骸）の削除は、許可を得てから
+- [x] 2026-12-08 確認: `~/.local/bin/duodeck.gz.part` はすでに存在しない（削除済み）
 
 ## オーディオ
 

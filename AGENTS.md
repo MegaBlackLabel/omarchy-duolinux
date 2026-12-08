@@ -112,7 +112,7 @@ Rollback copies already on the live device (restore only with owner approval):
 - Quiet boot / Plymouth: see `docs/quiet-boot.md` (`.bak-quietboot`, `.bak-boot2` / `boot3` / `boot4`, `/var/backups/omarchy-duolinux/`). Quick theme-only revert: set `Theme=omarchy` in `/etc/plymouth/plymouthd.conf`.
 - Quiet fan: stock DTB is `…/sm6125-retroid-pocket-duo-lite.dtb.stock` on the FAT boot partition.
 
-Do not delete `~/.local/bin/duodeck.gz.part` (~4.8 MB leftover from a transfer) unless the owner asks.
+The old `~/.local/bin/duodeck.gz.part` transfer leftover is gone (verified 2026-12-08).
 
 ## Quiet boot
 
@@ -122,7 +122,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 - Plymouth theme `omarchy-duo` parks non-primary heads, preferring a portrait head (DSI-1) then largest area, and centres the logo on that head.
 - Parking heads was not enough on this device’s DRM (shared sprite origin); the **DP-1 / `serial0-0` (panel-bottom) backlight is blanked** during the splash and restored after `plymouth quit`. Never write the top screen’s PWM backlight (`/sys/class/backlight/backlight`).
 - Owner visually confirmed the bottom logo is gone (2026-12-06). Tux “penguins” are gone (`logo.nologo`).
-- Optional leftover: the logo can remain ~20 s after Hyprland starts (`duo-plymouth-hold` waits for a Hyprland/Wayland socket or 45 s).
+- `duo-plymouth-hold` is `Type=simple` (2026-12-08). As a oneshot it blocked multi-user/graphical until its timeout, so uwsm’s 60 s `graphical.target` wait expired and Hyprland never started. It now waits up to 90 s for the Hyprland/Wayland socket and quits 0.2 s later. The residual ~19 s is Hyprland’s own init.
 
 ## Safety rules
 
@@ -157,8 +157,6 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
 - voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
 - Power saving: closed by the owner (2026-12-08, no items picked). Suspend draw measured below the noise floor (`docs/live-user-config.md`, Suspend power).
-- Optional: shorten the ~20 s logo hold after Hyprland starts.
-- Leftover `~/.local/bin/duodeck.gz.part` on the Duo (do not delete without asking).
 - duodeck: Hide key / SIGUSR show-hide / input-method auto-show, and theme hot-reload, are not implemented (`omarchy-duodeck` `docs/STATUS.md`).
 
 ## Handoff convention

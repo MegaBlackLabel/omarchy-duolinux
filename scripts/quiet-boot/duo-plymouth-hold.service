@@ -7,10 +7,11 @@ After=plymouth-start.service systemd-user-sessions.service
 Wants=plymouth-start.service
 
 [Service]
-Type=oneshot
+# Type=simple: the target must not wait for the script to finish. A oneshot
+# hold blocked multi-user/graphical until its timeout (45s), so uwsm's 60s
+# wait for graphical.target ran out and Hyprland started only afterwards.
+Type=simple
 ExecStart=/usr/local/sbin/duo-plymouth-hold
-TimeoutStartSec=60
-RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target
