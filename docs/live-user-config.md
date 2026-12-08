@@ -204,6 +204,27 @@ package, so an upgrade that ships that file reverts the patch. Re-run the
 script after omarchy upgrades (and include it in the image build). Backup:
 `/var/backups/omarchy-duolinux/Bar.qml.bak-pre-touchdrag`.
 
+## Lid close on AC
+
+logind ignores the lid on external power (`HandleLidSwitchExternalPower=ignore`
+in `/etc/systemd/logind.conf.d/30-lid-external-power.conf`), and Omarchy's
+clamshell pass keeps the internal display on when no external monitor is
+attached, so closing the lid on charge left both Duo panels lit. The user
+config now replaces Omarchy's lid switch binds:
+
+- `switch:on:Lid Switch` → `duo-lid-close`: dismiss an open `omarchy-menu`
+  (it used to reappear/flicker on the deck after wake), run Omarchy's own
+  `omarchy-system-lid-close` (lock + clamshell), then DPMS-disable DSI-1 and
+  DP-1.
+- `switch:off:Lid Switch` → `duo-lid-open`: run Omarchy's
+  `omarchy-system-lid-open` (wake), then DPMS-enable both panels when the lid
+  is really open.
+
+Files: `~/.config/hypr/duo-lid.lua` (required by `hyprland.lua`),
+`~/.local/bin/duo-lid-close`, `~/.local/bin/duo-lid-open`. The binds use
+`hl.unbind` on Omarchy's defaults, so an upstream change to the lid binds will
+not reach this device; revisit if Omarchy reworks them.
+
 ## Gamepad (Omarchy Pocket chords)
 
 The Duo Lite's built-in gamepad (`Retroid Pocket Duo Lite Gamepad`, rsinput)

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Wake through Omarchy's own open path, then light both Duo panels if the lid
+# really is open (never while clamshell still holds it shut).
+omarchy-system-lid-open >/dev/null 2>&1 || true
+if ! omarchy-hw-laptop-closed; then
+    for m in DSI-1 DP-1; do
+        hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+    done
+fi
