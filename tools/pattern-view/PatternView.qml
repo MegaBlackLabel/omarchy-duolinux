@@ -43,7 +43,6 @@ Item {
   signal verified(bool ok)
 
   onInputEnabledChanged: {
-    if (!inputEnabled) resetInput()
     resetInput()
   }
 
@@ -299,11 +298,9 @@ Item {
     hoverEnabled: false
     onPressed: function (mouse) {
       if (!root.inputEnabled) { root.wakeRequested(); return }
-      root.activity()
       root.noteActivity()
       root.beginDraw(mouse.x, mouse.y)
     }
-    onReleased: function (mouse) { root.activity(); root.endDraw() }
     onPositionChanged: function (mouse) {
       if (root.drawing) {
         root.noteActivity()
