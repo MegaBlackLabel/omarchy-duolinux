@@ -39,8 +39,10 @@ KEYS = {
     "UP": 103, "LEFT": 105, "RIGHT": 106, "DOWN": 108,
 }
 
+# Nintendo layout: the south button under the thumb is B and the east one
+# is A (the kernel codes name positions, not the printed letters).
 BTNS = {
-    "A": 0x130, "B": 0x131, "X": 0x133, "Y": 0x134,
+    "B": 0x130, "A": 0x131, "X": 0x133, "Y": 0x134,
     "L1": 0x136, "R1": 0x137, "L2": 0x138, "R2": 0x139,
     "SELECT": 0x13A, "START": 0x13B, "HOME": 0x13C, "BACK": 0x116,
     "UP": 0x220, "DOWN": 0x221, "LEFT": 0x222, "RIGHT": 0x223,
@@ -97,6 +99,22 @@ WORKSPACE = {
 }
 
 TABLES = {"plain": PLAIN, "window": WINDOW, "move": MOVE, "workspace": WORKSPACE}
+
+# duodeck watches this file for the legend on the deck's screen.
+LAYER_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "duopad.layer")
+LAYER_WRITTEN = None
+
+
+def write_layer(name):
+    global LAYER_WRITTEN
+    if name == LAYER_WRITTEN:
+        return
+    LAYER_WRITTEN = name
+    try:
+        with open(LAYER_FILE, "w") as handle:
+            handle.write(name + "\n")
+    except OSError as error:
+        print("duopad: layer file:", error, file=sys.stderr)
 
 
 def layer_for(l1, r1):
@@ -200,6 +218,7 @@ def main():
     if "--device" in sys.argv:
         explicit = sys.argv[sys.argv.index("--device") + 1]
     keyboard = Keyboard()
+    write_layer("plain")
     size = struct.calcsize("llHHi")
     pressed = set()
     held_action = {}
@@ -240,16 +259,23 @@ def main():
                     keyboard.press("META")
                 elif value == 0:
                     keyboard.release("META")
+                print(f"duopad: HOME {'down' if value else 'up'}", file=sys.stderr)
                 continue
             if name == "L1":
                 l1 = value != 0
+                write_layer(layer_for(l1, r1))
+                print(f"duopad: L1 {'down' if value else 'up'}", file=sys.stderr)
                 continue
             if name == "R1":
                 r1 = value != 0
+                write_layer(layer_for(l1, r1))
+                print(f"duopad: R1 {'down' if value else 'up'}", file=sys.stderr)
                 continue
             if value == 1 and name not in pressed:
                 pressed.add(name)
-                action = action_for(layer_for(l1, r1), name)
+                layer = layer_for(l1, r1)
+                action = action_for(layer, name)
+                print(f"duopad: {name} down layer={layer} action={action}", file=sys.stderr)
                 if not action:
                     continue
                 action_kind, payload = action
