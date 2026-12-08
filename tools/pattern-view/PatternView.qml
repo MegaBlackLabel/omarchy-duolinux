@@ -227,10 +227,6 @@ Item {
     }
   }
 
-  Component.onCompleted: {
-    request({ op: "status" })
-  }
-
   Timer {
     id: paintThrottle
     interval: 16
