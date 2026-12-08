@@ -245,8 +245,15 @@ with `HandlePowerKey=ignore` (`/etc/systemd/logind.conf.d/10-ignore-power-button
 The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.rebind("XF86PowerOff", "Suspend", "systemctl suspend", { locked = true })
+o.rebind("XF86PowerOff", "Suspend", "systemctl suspend -i", { locked = true })
 ```
+
+`-i` skips logind's delay inhibitors. NetworkManager holds one while it
+deactivates Wi-Fi, which took ~3.4 s on the live device (`Suspending...` at
+15:46:26.696, wlan0 disconnected 15:46:30.093), and logind waited for it
+(`InhibitDelayMaxUSec` is 15 s). NetworkManager is frozen mid-deactivation and
+reconnects on resume. The lid path still goes through logind and keeps that
+wait.
 
 ## Lock screen / session lock
 
