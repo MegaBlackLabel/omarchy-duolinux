@@ -1,9 +1,15 @@
 #!/bin/bash
-# Wake through Omarchy's own open path, then light both Duo panels if the lid
-# really is open (never while clamshell still holds it shut).
-omarchy-system-lid-open >/dev/null 2>&1 || true
-if ! omarchy-hw-laptop-closed; then
-    for m in DSI-1 DP-1; do
-        hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
-    done
+# Light both Duo panels when the lid opens. Do not run Omarchy's wake/clamshell
+# path: it reconfigures the monitors and re-maps open layers on the deck.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]; then
+  HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
+  export HYPRLAND_INSTANCE_SIGNATURE
 fi
+echo "$(date +%T) open start" >> "$HOME/duo-lid.log"
+for m in DSI-1 DP-1; do
+  hyprctl dispatch "hl.dsp.dpms({ action = \"enable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+done
+# The deck grab can take focus on wake; pull it back to the top screen.
+( sleep 1; hyprctl dispatch "hl.dsp.focus({ monitor = \"DSI-1\" })" >/dev/null 2>&1 || true ) &
+echo "$(date +%T) open done" >> "$HOME/duo-lid.log"

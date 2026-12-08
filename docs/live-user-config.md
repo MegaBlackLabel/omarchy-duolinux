@@ -206,24 +206,37 @@ script after omarchy upgrades (and include it in the image build). Backup:
 
 ## Lid close on AC
 
-logind ignores the lid on external power (`HandleLidSwitchExternalPower=ignore`
-in `/etc/systemd/logind.conf.d/30-lid-external-power.conf`), and Omarchy's
-clamshell pass keeps the internal display on when no external monitor is
-attached, so closing the lid on charge left both Duo panels lit. The user
-config now replaces Omarchy's lid switch binds:
+The Duo's lid switch is the input device `gpio-keys-lid`, not the `Lid Switch`
+name Omarchy's default binds use, so those binds never fired here. On top of
+that, `omarchy-hw-external-monitors` counted the deck (DRM `card0-DP-1`) as an
+external monitor, so the clamshell watcher disabled DSI-1 on lid close, left
+DP-1 lit, and reconfigured Hyprland; Quickshell then re-mapped any open menu on
+the deck (the flicker).
 
-- `switch:on:Lid Switch` → `duo-lid-close`: dismiss an open `omarchy-menu`
-  (it used to reappear/flicker on the deck after wake), run Omarchy's own
-  `omarchy-system-lid-close` (lock + clamshell), then DPMS-disable DSI-1 and
-  DP-1.
-- `switch:off:Lid Switch` → `duo-lid-open`: run Omarchy's
-  `omarchy-system-lid-open` (wake), then DPMS-enable both panels when the lid
-  is really open.
+Live state:
 
-Files: `~/.config/hypr/duo-lid.lua` (required by `hyprland.lua`),
-`~/.local/bin/duo-lid-close`, `~/.local/bin/duo-lid-open`. The binds use
-`hl.unbind` on Omarchy's defaults, so an upstream change to the lid binds will
-not reach this device; revisit if Omarchy reworks them.
+- `/usr/share/omarchy/bin/omarchy-hw-external-monitors` is patched to skip the
+  deck as well as the panel connectors (backup `.bak-duo`):
+
+  ```bash
+  [[ $status =~ -DP-1/status$ ]] && continue  # Duo: DP-1 is the built-in lower deck
+  ```
+
+  Re-apply it after an Omarchy update.
+- `~/.config/hypr/duo-lid.lua` (required by `hyprland.lua`) unbinds Omarchy's
+  lid keys and binds the real switch:
+  `switch:on:gpio-keys-lid` -> `duo-lid-close`, `switch:off:gpio-keys-lid` ->
+  `duo-lid-open`. If the kernel ever reports a different switch name, read it
+  from `hyprctl devices -j | jq .switches` and update the file.
+- `duo-lid-close` locks the session (`omarchy-system-lock`) before blanking, so
+  the sleep-lock hook no longer reports an unlocked suspend, then DPMS-disables
+  DSI-1 and DP-1. `duo-lid-open` DPMS-enables both.
+  They do not call Omarchy's lid or clamshell scripts, so no monitor
+  reconfigure and no menu re-map. Open also refocuses DSI-1 after 1 s and both
+  scripts log to `~/duo-lid.log`.
+- `duo-pin-dsi1.sh` no longer re-summons a menu that landed on DP-1 (the old
+  close+summon re-fired its own handler and flapped forever) and pulls focus
+  back to DSI-1 every 2 s as a safety net.
 
 ## Gamepad (Omarchy Pocket chords)
 

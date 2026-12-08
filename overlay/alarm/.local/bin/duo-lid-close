@@ -1,13 +1,25 @@
 #!/bin/bash
-# Close an open Omarchy card before the lid blanks the panels: a stale card
-# would otherwise reappear/flicker on the deck after wake.
-if hyprctl layers 2>/dev/null | grep -q "namespace: omarchy-menu"; then
-    qs ipc -n -p "${OMARCHY_PATH:-/usr/share/omarchy}/shell" \
-        call -- shell toggle omarchy.menu '{"menu":"root"}' >/dev/null 2>&1 || true
+# Blank both Duo panels when the lid closes.
+#
+# Do NOT run Omarchy's clamshell path here: on the Duo it counts DP-1 (the deck)
+# as an external monitor, disables DSI-1 and reconfigures Hyprland, which makes
+# the shell re-map an open menu onto the deck and left the deck lit. Plain DPMS
+# keeps both panels off and holds across the wake.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]; then
+  HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
+  export HYPRLAND_INSTANCE_SIGNATURE
 fi
-omarchy-system-lid-close >/dev/null 2>&1 || true
-# Blank the Duo's own panels on AC too (logind ignores the lid there, and
-# Omarchy's clamshell pass leaves the internal display on without an external).
+echo "$(date +%T) close start" >> "$HOME/duo-lid.log"
+# Secure the session before the panels go dark: Omarchy's sleep-lock hook
+# notifies when a suspend is prepared on an unlocked session.
+omarchy-system-lock >/dev/null 2>&1 || true
 for m in DSI-1 DP-1; do
-    hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+  hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
 done
+# A monitor reconfigure from elsewhere can wake outputs; re-assert once.
+sleep 0.5
+for m in DSI-1 DP-1; do
+  hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
+done
+echo "$(date +%T) close done" >> "$HOME/duo-lid.log"

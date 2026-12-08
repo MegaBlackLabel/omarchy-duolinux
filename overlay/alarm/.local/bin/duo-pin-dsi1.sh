@@ -18,14 +18,26 @@ focus_top() {
   hyprctl dispatch "hl.dsp.focus({ monitor = \"${TOP}\" })" >/dev/null 2>&1 || true
 }
 
+focused_bottom() {
+  hyprctl monitors 2>/dev/null | awk -v b="$BOTTOM" '
+    /^Monitor / { mon=$2; sub(/:$/, "", mon) }
+    /focused: yes/ && mon==b { found=1 }
+    END { exit found ? 0 : 1 }
+  '
+}
+
 # Bounce immediately if we start already focused on the bottom screen.
-if hyprctl monitors 2>/dev/null | awk -v b="$BOTTOM" '
-  /^Monitor / { mon=$2; sub(/:$/, "", mon) }
-  /focused: yes/ && mon==b { found=1 }
-  END { exit found ? 0 : 1 }
-'; then
+if focused_bottom; then
   focus_top
 fi
+
+# Safety net: a focus change can slip past socket2 when we start before the
+# panels exist (boot, lid wake), and a missed one left the deck focused so the
+# next menu opened on DP-1. Pull focus back within 2 s.
+( while :; do
+    sleep 2
+    focused_bottom && focus_top
+  done ) &
 
 # socat is installed on the Duo; fall back to a python unix socket.
 listen() {
@@ -67,8 +79,9 @@ while true; do
         focus_top
         ;;
       "openlayer>>omarchy-menu"|"openlayer>>omarchy-keyboard-panel")
-        # If a menu/panel still landed on DP-1 (race), close it and
-        # reopen after focus is back on the top screen.
+        # If a menu/panel landed on DP-1 (focus race), focus the top screen and
+        # close it. Do NOT summon it again here: close+summon re-fired this
+        # handler every cycle and kept the menu flapping on the deck.
         sleep 0.12
         if hyprctl layers 2>/dev/null | awk -v b="$BOTTOM" '
           /^Monitor / { mon=$2; sub(/:$/, "", mon) }
@@ -79,7 +92,6 @@ while true; do
           focus_top
           if echo "$line" | grep -q omarchy-menu; then
             timeout 5 omarchy-menu close >/dev/null 2>&1 || true
-            timeout 5 omarchy-menu summon root >/dev/null 2>&1 || true
           fi
         fi
         ;;
