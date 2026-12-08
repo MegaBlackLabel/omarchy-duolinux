@@ -1,7 +1,19 @@
 #!/bin/bash
-# Power button: suspend on battery. On external power the Duo is docked, so do
-# not suspend (mirrors Omarchy's HandleLidSwitchExternalPower=ignore).
-if omarchy-power-present; then
-    exit 0
+# Power toggle by a flag: first press blanks and arms a suspend timer,
+# second press wakes and cancels it. The suspend delay is hard-coded for now
+# (TODO: make it a user setting, e.g. read from ~/.config/duo/lock.toml).
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
+export HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -1)}"
+flag="$XDG_RUNTIME_DIR/duo-blanked"
+suspend_after=300   # TODO: configurable suspend delay (seconds)
+if [ -e "$flag" ]; then
+    rm -f "$flag"
+    systemctl --user stop duo-blank-suspend.timer >/dev/null 2>&1
+    omarchy-system-wake >/dev/null 2>&1
+else
+    : > "$flag"
+    omarchy-brightness-display off >/dev/null 2>&1
+    systemd-run --user --unit=duo-blank-suspend --on-active="$suspend_after" systemctl suspend >/dev/null 2>&1
 fi
-systemctl suspend -i

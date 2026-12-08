@@ -141,3 +141,14 @@ flowchart LR
   （ダメなら `MultiPointTouchArea` / `PointHandler`）
 - libsodium の Argon2id パラメータ（対話用でこの SoC 何秒か）と UI の体感
 - 起動時ロックのちらつき（autostart 順序でどこまで消せるか）
+
+
+## 11. TODO
+
+- [ ] **画面OFF→suspend の遅延を設定可能にする**。現在 `overlay/alarm/.local/bin/duo-power-button`
+  は `suspend_after=300` 秒固定。`~/.config/duo/lock.toml` などから読む
+  （例: `[power] suspend_after_sec = 300`）。0 で auto-suspend 無効。
+- [ ] 実機の `~/.config/omarchy/plugins/duo.lock/Service.qml`（ベンダー lock + 今回の
+  パッチ: beginLock で runBlank、blank を `omarchy-brightness-display off`、idle 1時間、
+  lockIdleMonitor 無効、noteSleepRequested 無効化、PatternView の inputEnabled/wake）
+  を repo のインストーラ/パッチとして固定する（Duo 起動後に取得）。
