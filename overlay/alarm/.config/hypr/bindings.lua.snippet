@@ -2,3 +2,7 @@
 o.rebind("XF86PowerOff", "Suspend (battery)", "/home/alarm/.local/bin/duo-power-button", { locked = true })
 -- Locking is unusable on the Duo (session lock covers the deck keyboard).
 hl.unbind("SUPER + CTRL + L")
+
+-- Keep directional focus on the current monitor. DP-1 is the deck; letting
+-- movefocus fall back to it made the focus pin pull the focus back.
+hl.config({ binds = { window_direction_monitor_fallback = false } })

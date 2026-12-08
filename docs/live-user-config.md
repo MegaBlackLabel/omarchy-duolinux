@@ -323,6 +323,13 @@ keyboard+SUPER on the desktop:
 | R1 | SUPER+Shift+arrows (swap) | SUPER+Shift+Return (new) | reopen (no Omarchy equivalent, logged) | SUPER+Alt+F (maximize) | swapsplit (layout) | `omarchy-theme-bg-next` | SUPER+Shift+Space (bar) | scrolling colresize |
 | L1+R1 | ←/→ workspace, ↑/↓ carry the window | | | | | | | |
 
+L1 + D-pad is `movefocus`, and `binds:window_direction_monitor_fallback` is
+set to `false` in `~/.config/hypr/bindings.lua`: with the default `true`, a
+direction with no window left on DSI-1 falls through to the deck, and the
+DSI-1 focus pin pulls the focus back, which looked like the focus returning to
+the original window. Directional focus now stays on the top screen; a window
+on the deck is not reachable with L1 + D-pad.
+
 `HOME` is a held SUPER (left meta); combine it with the plain keys for
 Omarchy's binds (HOME+Space menu, HOME+Return terminal, HOME+F fullscreen…).
 `BACK` sends Alt+Left (browser/file back).
