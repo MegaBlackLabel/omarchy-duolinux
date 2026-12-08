@@ -248,15 +248,23 @@ The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
 o.rebind("XF86PowerOff", "Suspend", "systemctl suspend", { locked = true })
 ```
 
-## Lock screen PAM
+## Lock screen / session lock
 
-The live install had no `/etc/pam.d/omarchy-lock-password`, so Quickshell's lock
-reported `missing-pam`, `lock lock` returned `missing-pam`, and
-`omarchy-system-sleep-lock` failed before every suspend ("suspending without a
-secure lock (no lock screen is configured)") after burning its budget. Running
-`omarchy-apply-lock` created the PAM file and `omarchy-shell lock status` now
-reports `"passwordPam": true`. Run it on a new image, and again if it is
-missing.
+Quickshell's session lock is unusable on the Duo: the lock surface covers every
+output, so it sits above duodeck's layer and the on-screen keyboard never
+receives the taps. There is no hardware keyboard, so the password field cannot
+be filled and the device has to be rebooted (once, `omarchy-system-lock` +
+suspend left it stuck). Locking is therefore off:
+
+- `omarchy-sleep-lock.service` is masked (`systemctl --user mask
+  omarchy-sleep-lock.service`), so suspend/lid close do not lock. This also
+  stops the "suspending without a secure lock" notification.
+- `hl.unbind("SUPER + CTRL + L")` in `~/.config/hypr/bindings.lua`.
+- `duo-lid-close` does not call `omarchy-system-lock`.
+- The PAM file from the earlier `omarchy-apply-lock` run
+  (`/etc/pam.d/omarchy-lock-password`) is still valid; locking can be
+  re-enabled if a lock screen with its own on-screen keyboard (or a hardware
+  keyboard) is added.
 
 ## Gamepad (Omarchy Pocket chords)
 
