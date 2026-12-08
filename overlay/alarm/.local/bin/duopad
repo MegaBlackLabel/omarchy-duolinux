@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Retroid Pocket Duo Lite gamepad -> Omarchy Pocket-style chords.
+
+The Duo's built-in gamepad (rsinput, "Retroid Pocket Duo Lite Gamepad")
+reports A/B/X/Y, L1/R1, L2/R2, START/SELECT/HOME/BACK, a D-pad and two
+sticks. This daemon reads it and types the keys Omarchy binds, following
+Omarchy Pocket's chord table (shell/src/chords.ts upstream):
+
+  plain      D-pad arrows, A Enter, B Backspace, X Tab, Y Space,
+             START Esc, L2/R2 previous/next workspace, BACK Alt+Left
+  L1         window: focus, menu, close, fullscreen, split, layout,
+             key sheet, shrink/grow
+  R1         move: swap, new, reopen, maximize, flip, wallpaper, bar,
+             pan
+  L1 + R1    workspace: left/right switch, up/down carry the window
+  HOME       a held SUPER (left meta); combine it with the plain keys for
+             Omarchy's own SUPER binds
+
+The keys are emitted through a uinput keyboard ("duopad"). Pan uses the
+scrolling layout's colresize message; reopen has no Omarchy equivalent and
+is logged instead.
+"""
+import fcntl
+import os
+import struct
+import subprocess
+import sys
+import time
+
+# linux/input-event-codes.h
+KEYS = {
+    "ESC": 1, "1": 2, "2": 3, "3": 4, "4": 5, "5": 6, "6": 7, "7": 8,
+    "8": 9, "9": 10, "0": 11, "MINUS": 12, "EQUAL": 13, "BACKSPACE": 14,
+    "TAB": 15, "Q": 16, "W": 17, "E": 18, "R": 19, "T": 20, "Y": 21,
+    "U": 22, "I": 23, "O": 24, "P": 25, "ENTER": 28, "CTRL": 29, "A": 30,
+    "S": 31, "D": 32, "F": 33, "G": 34, "H": 35, "J": 36, "K": 37,
+    "L": 38, "Z": 44, "X": 45, "C": 46, "V": 47, "B": 48, "N": 49,
+    "M": 50, "SPACE": 57, "SHIFT": 42, "ALT": 56, "META": 125,
+    "UP": 103, "LEFT": 105, "RIGHT": 106, "DOWN": 108,
+}
+
+BTNS = {
+    "A": 0x130, "B": 0x131, "X": 0x133, "Y": 0x134,
+    "L1": 0x136, "R1": 0x137, "L2": 0x138, "R2": 0x139,
+    "SELECT": 0x13A, "START": 0x13B, "HOME": 0x13C, "BACK": 0x116,
+    "UP": 0x220, "DOWN": 0x221, "LEFT": 0x222, "RIGHT": 0x223,
+}
+CODE_TO_BTN = {code: name for name, code in BTNS.items()}
+
+EV_KEY, EV_SYN = 1, 0
+
+# (kind, payload) per layer. kind: hold (keys pressed with the button),
+# tap (keys pressed and released on the press), cmd (argv list).
+PLAIN = {
+    "UP": ("hold", ["UP"]), "DOWN": ("hold", ["DOWN"]),
+    "LEFT": ("hold", ["LEFT"]), "RIGHT": ("hold", ["RIGHT"]),
+    "B": ("hold", ["BACKSPACE"]),
+    "A": ("tap", ["ENTER"]), "X": ("tap", ["TAB"]), "Y": ("tap", ["SPACE"]),
+    "START": ("tap", ["ESC"]), "SELECT": ("tap", ["META", "K"]),
+    "BACK": ("tap", ["ALT", "LEFT"]),
+    "L2": ("tap", ["META", "SHIFT", "TAB"]), "R2": ("tap", ["META", "TAB"]),
+}
+
+WINDOW = {
+    "UP": ("hold", ["META", "UP"]), "DOWN": ("hold", ["META", "DOWN"]),
+    "LEFT": ("hold", ["META", "LEFT"]), "RIGHT": ("hold", ["META", "RIGHT"]),
+    "A": ("tap", ["META", "SPACE"]),          # menu
+    "B": ("tap", ["META", "W"]),              # close
+    "X": ("tap", ["META", "F"]),              # fullscreen
+    "Y": ("tap", ["META", "J"]),              # split
+    "START": ("tap", ["META", "L"]),          # layout
+    "SELECT": ("tap", ["META", "K"]),         # key sheet
+    "L2": ("tap", ["META", "MINUS"]),         # shrink
+    "R2": ("tap", ["META", "EQUAL"]),         # grow
+}
+
+MOVE = {
+    "UP": ("tap", ["META", "SHIFT", "UP"]),
+    "DOWN": ("tap", ["META", "SHIFT", "DOWN"]),
+    "LEFT": ("tap", ["META", "SHIFT", "LEFT"]),
+    "RIGHT": ("tap", ["META", "SHIFT", "RIGHT"]),
+    "A": ("tap", ["META", "SHIFT", "ENTER"]),  # new (browser)
+    "B": ("log", "reopen: no Omarchy equivalent"),
+    "X": ("tap", ["META", "ALT", "F"]),        # maximize
+    "Y": ("cmd", ["hyprctl", "eval", 'hl.dsp.layout("swapsplit")']),
+    "START": ("cmd", ["omarchy-theme-bg-next"]),
+    "SELECT": ("tap", ["META", "SHIFT", "SPACE"]),  # bar
+    "L2": ("cmd", ["hyprctl", "eval", 'hl.dsp.layout("colresize -0.05")']),
+    "R2": ("cmd", ["hyprctl", "eval", 'hl.dsp.layout("colresize 0.05")']),
+}
+
+WORKSPACE = {
+    "LEFT": ("tap", ["META", "SHIFT", "TAB"]),
+    "RIGHT": ("tap", ["META", "TAB"]),
+    "UP": ("cmd", ["hyprctl", "eval", 'hl.dsp.window.move({ workspace = "m-1", follow = true })']),
+    "DOWN": ("cmd", ["hyprctl", "eval", 'hl.dsp.window.move({ workspace = "m+1", follow = true })']),
+}
+
+TABLES = {"plain": PLAIN, "window": WINDOW, "move": MOVE, "workspace": WORKSPACE}
+
+
+def layer_for(l1, r1):
+    if l1 and r1:
+        return "workspace"
+    if l1:
+        return "window"
+    if r1:
+        return "move"
+    return "plain"
+
+
+def action_for(layer, button):
+    return TABLES[layer].get(button)
+
+
+def find_gamepad(explicit=None):
+    if explicit:
+        return explicit
+    for block in open("/proc/bus/input/devices").read().split("\n\n"):
+        if "Retroid Pocket Duo Lite Gamepad" in block:
+            for word in block.split():
+                if word.startswith("event"):
+                    return "/dev/input/" + word
+    raise SystemExit("duopad: gamepad event node not found")
+
+
+class Keyboard:
+    def __init__(self):
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        for code in set(KEYS.values()):
+            fcntl.ioctl(self.fd, 0x40045565, code)  # UI_SET_KEYBIT
+        fcntl.ioctl(self.fd, 0x40045564, 0)         # UI_SET_EVBIT EV_SYN
+        fcntl.ioctl(self.fd, 0x40045564, EV_KEY)
+        setup = struct.pack("HHHH", 0x03, 0x1209, 0x0001, 1)
+        setup += b"duopad".ljust(80, b"\0")
+        setup += struct.pack("I", 0)
+        fcntl.ioctl(self.fd, 0x405C5503, setup)    # UI_DEV_SETUP
+        fcntl.ioctl(self.fd, 0x5501)               # UI_DEV_CREATE
+        self.counts = {}
+
+    def _event(self, code, value):
+        os.write(self.fd, struct.pack("llHHi", 0, 0, EV_KEY, code, value))
+        os.write(self.fd, struct.pack("llHHi", 0, 0, EV_SYN, 0, 0))
+
+    def press(self, name):
+        code = KEYS[name]
+        count = self.counts.get(code, 0)
+        self.counts[code] = count + 1
+        if count == 0:
+            self._event(code, 1)
+
+    def release(self, name):
+        code = KEYS[name]
+        count = self.counts.get(code, 0)
+        if count <= 0:
+            return
+        self.counts[code] = count - 1
+        if count == 1:
+            self._event(code, 0)
+
+    def tap(self, names):
+        for name in names:
+            self.press(name)
+        for name in reversed(names):
+            self.release(name)
+
+
+def run(cmd):
+    try:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        print("duopad: command failed:", error, file=sys.stderr)
+
+
+def selftest():
+    assert layer_for(False, False) == "plain"
+    assert layer_for(True, False) == "window"
+    assert layer_for(False, True) == "move"
+    assert layer_for(True, True) == "workspace"
+    assert action_for("window", "A") == ("tap", ["META", "SPACE"])
+    assert action_for("plain", "BACK") == ("tap", ["ALT", "LEFT"])
+    assert action_for("plain", "B") == ("hold", ["BACKSPACE"])
+    assert action_for("move", "LEFT") == ("tap", ["META", "SHIFT", "LEFT"])
+    assert action_for("workspace", "RIGHT") == ("tap", ["META", "TAB"])
+    assert action_for("plain", "L2")[1] == ["META", "SHIFT", "TAB"]
+    for table in TABLES.values():
+        for kind, payload in table.values():
+            assert kind in ("tap", "hold", "cmd", "log")
+            if kind in ("tap", "hold"):
+                for name in payload:
+                    assert name in KEYS, name
+    print("duopad: selftest ok")
+
+
+def main():
+    if "--selftest" in sys.argv:
+        selftest()
+        return
+    explicit = None
+    if "--device" in sys.argv:
+        explicit = sys.argv[sys.argv.index("--device") + 1]
+    keyboard = Keyboard()
+    size = struct.calcsize("llHHi")
+    pressed = set()
+    held_action = {}
+    l1 = r1 = False
+    fd = None
+    while True:
+        if fd is None:
+            try:
+                fd = os.open(find_gamepad(explicit), os.O_RDONLY)
+                print("duopad: reading", find_gamepad(explicit), file=sys.stderr)
+            except (OSError, SystemExit) as error:
+                print("duopad: waiting for the gamepad:", error, file=sys.stderr)
+                time.sleep(2)
+                continue
+        try:
+            buffer = os.read(fd, size * 64)
+        except OSError as error:
+            print("duopad: gamepad lost, reopening:", error, file=sys.stderr)
+            for keys in held_action.values():
+                for key in reversed(keys):
+                    keyboard.release(key)
+            held_action.clear()
+            pressed.clear()
+            l1 = r1 = False
+            os.close(fd)
+            fd = None
+            time.sleep(1)
+            continue
+        for offset in range(0, len(buffer) - size + 1, size):
+            _s, _us, kind, code, value = struct.unpack("llHHi", buffer[offset:offset + size])
+            if kind != EV_KEY:
+                continue
+            name = CODE_TO_BTN.get(code)
+            if name is None:
+                continue
+            if name == "HOME":
+                if value == 1:
+                    keyboard.press("META")
+                elif value == 0:
+                    keyboard.release("META")
+                continue
+            if name == "L1":
+                l1 = value != 0
+                continue
+            if name == "R1":
+                r1 = value != 0
+                continue
+            if value == 1 and name not in pressed:
+                pressed.add(name)
+                action = action_for(layer_for(l1, r1), name)
+                if not action:
+                    continue
+                action_kind, payload = action
+                if action_kind == "tap":
+                    keyboard.tap(payload)
+                elif action_kind == "hold":
+                    for key in payload:
+                        keyboard.press(key)
+                    held_action[name] = payload
+                elif action_kind == "cmd":
+                    run(payload)
+                elif action_kind == "log":
+                    print("duopad:", payload, file=sys.stderr)
+            elif value == 0:
+                pressed.discard(name)
+                for key in reversed(held_action.pop(name, [])):
+                    keyboard.release(key)
+
+
+if __name__ == "__main__":
+    main()

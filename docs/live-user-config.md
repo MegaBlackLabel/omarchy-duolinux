@@ -204,6 +204,29 @@ package, so an upgrade that ships that file reverts the patch. Re-run the
 script after omarchy upgrades (and include it in the image build). Backup:
 `/var/backups/omarchy-duolinux/Bar.qml.bak-pre-touchdrag`.
 
+## Gamepad (Omarchy Pocket chords)
+
+The Duo Lite's built-in gamepad (`Retroid Pocket Duo Lite Gamepad`, rsinput)
+follows Omarchy Pocket's chord table. `duopad` reads it and types the Omarchy
+keys through a uinput keyboard (`duopad`), so the gamepad acts like a
+keyboard+SUPER on the desktop:
+
+| Held | D-pad | A | B | X | Y | START | SELECT | L2 / R2 |
+|---|---|---|---|---|---|---|---|---|
+| none | arrows | Enter | Backspace | Tab | Space | Escape | SUPER+K | prev / next workspace |
+| L1 | SUPER+arrows (focus) | SUPER+Space (menu) | SUPER+W (close) | SUPER+F (full) | SUPER+J (split) | SUPER+L (layout) | SUPER+K (keys) | shrink / grow |
+| R1 | SUPER+Shift+arrows (swap) | SUPER+Shift+Return (new) | reopen (no Omarchy equivalent, logged) | SUPER+Alt+F (maximize) | swapsplit (layout) | `omarchy-theme-bg-next` | SUPER+Shift+Space (bar) | scrolling colresize |
+| L1+R1 | ←/→ workspace, ↑/↓ carry the window | | | | | | | |
+
+`HOME` is a held SUPER (left meta); combine it with the plain keys for
+Omarchy's binds (HOME+Space menu, HOME+Return terminal, HOME+F fullscreen…).
+`BACK` sends Alt+Left (browser/file back).
+
+Unit: `~/.config/systemd/user/duopad.service` (`systemctl --user enable --now
+duopad`). Files: `overlay/alarm/.local/bin/duopad`, the unit above.
+Verified 2026-12-08: every gamepad button/axis reports on event4; a virtual
+gamepad test instance (L1+A) opened Omarchy's menu through the daemon.
+
 ## Rollback (live)
 
 - Menus / pin: restore `~/.config/hypr/hyprland.lua.bak-menudp1` (or
