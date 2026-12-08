@@ -156,7 +156,7 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 - Rebuild the SD image so it includes today’s live fixes (duodeck, quiet boot, quiet fan, user overlay, packages, sshd/Tailscale).
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
 - voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
-- Power saving is waiting for the owner to pick items: brightness, idle dim, screensaver, blur/animations, CPU cap, Wi-Fi powersave, bar modules, Bluetooth.
+- Power saving: closed by the owner (2026-12-08, no items picked). Suspend draw measured below the noise floor (`docs/live-user-config.md`, Suspend power).
 - Optional: shorten the ~20 s logo hold after Hyprland starts.
 - Leftover `~/.local/bin/duodeck.gz.part` on the Duo (do not delete without asking).
 - duodeck: Hide key / SIGUSR show-hide / input-method auto-show, and theme hot-reload, are not implemented (`omarchy-duodeck` `docs/STATUS.md`).
