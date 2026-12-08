@@ -3,4 +3,6 @@ Description=Last-resort forced restore of Duo Lite bottom-screen backlight
 After=systemd-user-sessions.service
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/duo-bottom-bl on force
+# Skip while the splash hold is alive: the hold restores the panel after
+# Plymouth quits. Forcing earlier lit the deck on Plymouth's last frame (logo).
+ExecStart=/bin/sh -c 'systemctl is-active --quiet duo-plymouth-hold.service || exec /usr/local/sbin/duo-bottom-bl on force'

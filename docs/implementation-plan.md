@@ -25,7 +25,7 @@
 - [x] Plymouth テーマ `omarchy-duo`: 非プライマリヘッドを退避し、ポートレート（DSI-1）優先、だめなら面積最大。ロゴはそのヘッドの幾何で中央寄せ
 - [x] インストーラが欠落した `omarchy.script` を指して両画面のロゴが消えた不具合を修正（`omarchy-duo.script` と互換シンボリックリンク）
 - [x] DRM ではヘッド退避だけでは下画面にロゴが残るため、スプラッシュ中は下画面バックライト（`serial0-0` / `panel-bottom` のみ）を消灯。上画面 PWM は書かない。ユーザー確認「直ったね」（2026-12-06）
-- [x] 2026-12-08 `duo-plymouth-hold` を `Type=simple` に変更（oneshot だと hold の終了まで multi-user/graphical が待ち、uwsm の graphical.target 60秒待ちがタイムアウトして Hyprland が起動しなかった）。TIMEOUT=90、ソケット検出後 0.2 秒で quit。実測: hold は `exiting: hyprland`（20:37:31）、Wayland ソケット 20:37:33 でタイムアウトなし。残る約19秒は Hyprland 自身の初期化で、これ以上縮めると黒画面になる
+- [x] 2026-12-08 `duo-plymouth-hold` を `Type=simple`（oneshot だと hold の終了まで multi-user/graphical が待ち、uwsm の graphical.target 60秒待ちがタイムアウトして Hyprland が起動しない）。TIMEOUT=180。quit は Hyprland のインスタンスディレクトリ出現時（Wayland ソケット待ちだと Plymouth が DRM を握ったまま Hyprland のバックエンド初期化が `CBackend::create() failed` で落ちる）。Plymouth quit 後、`wayland-1` が出るまで下画面バックライトを点けない（点けると Plymouth の最終フレーム＝ロゴが下画面に出る）。強制復帰タイマーは hold 動作中スキップ。実測: hold `exiting: hyprland` 20:50:41、`wayland-1` 20:50:41、下画面点灯 20:50:41、Hyprland 正常起動
 
 バックアップと切り戻しは `docs/quiet-boot.md`。テーマだけ戻すなら `/etc/plymouth/plymouthd.conf` の `Theme=omarchy`。
 

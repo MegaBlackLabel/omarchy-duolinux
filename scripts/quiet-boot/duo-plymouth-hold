@@ -5,7 +5,7 @@ shopt -s nullglob
 
 RUNTIME_DIR="/run/user/1000"
 POLL_INTERVAL="0.2"
-TIMEOUT=90
+TIMEOUT=180
 
 restore_bottom_bl() {
     /usr/local/sbin/duo-bottom-bl on 2>/dev/null || true
@@ -21,6 +21,14 @@ log_and_exit() {
     # would either kill the splash before Hyprland or deadlock getty.
     if [ "$reason" != "plymouth-gone" ]; then
         /usr/bin/plymouth quit 2>/dev/null || true
+        # Plymouth must go first (Hyprland's DRM backend fails otherwise), but
+        # keep the deck dark until the compositor socket exists. Lighting it
+        # earlier showed Plymouth's last frame (the logo) on the bottom panel.
+        for _ in $(seq 1 40); do
+            wayland_ready && break
+            sleep 0.2
+        done
+        sleep 0.3
     fi
     # Restore after plymouth has released the displays so the bottom screen
     # comes up on Hyprland, not on the splash logo.
