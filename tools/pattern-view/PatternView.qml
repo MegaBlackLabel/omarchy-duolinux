@@ -18,6 +18,7 @@ Item {
   property bool inputEnabled: true
 
   signal wakeRequested()
+  signal activity()
 
   readonly property real padSize: Math.min(width, height) * 0.72
   readonly property real step: padSize / 2
@@ -285,9 +286,10 @@ Item {
     hoverEnabled: false
     onPressed: function (mouse) {
       if (!root.inputEnabled) { root.wakeRequested(); return }
+      root.activity()
       root.beginDraw(mouse.x, mouse.y)
     }
     onPositionChanged: function (mouse) { if (root.drawing) root.addPoint(mouse.x, mouse.y) }
-    onReleased: function (mouse) { root.endDraw() }
+    onReleased: function (mouse) { root.activity(); root.endDraw() }
   }
 }

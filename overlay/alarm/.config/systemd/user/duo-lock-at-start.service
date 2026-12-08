@@ -1,0 +1,10 @@
+[Unit]
+Description=Lock the Duo at session start when armed
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/duo-lock-at-start
+
+[Install]
+WantedBy=graphical-session.target
