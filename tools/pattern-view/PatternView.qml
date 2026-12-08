@@ -29,12 +29,12 @@ Item {
     activity()
   }
 
-  readonly property real padSize: Math.min(width, height) * 0.72
+  readonly property real padSize: Math.min(width, height) * 0.50
   readonly property real step: padSize / 2
   readonly property real originX: (width - padSize) / 2
   readonly property real originY: (height - padSize) / 2
   readonly property int dotRadius: Math.round(padSize * 0.045)
-  readonly property int hitRadius: Math.round(padSize * 0.11)
+  readonly property int hitRadius: Math.round(padSize * 0.18)
   readonly property color accent: "#cba6f7"
   readonly property color idleDot: "#585b70"
   readonly property color errorColor: "#f38ba8"
@@ -43,7 +43,7 @@ Item {
   signal verified(bool ok)
 
   onInputEnabledChanged: {
-    resetInput()
+    if (!inputEnabled) resetInput()
   }
 
   function resetInput() {
@@ -254,7 +254,6 @@ Item {
           if (i === 0) ctx.moveTo(p.x, p.y)
           else ctx.lineTo(p.x, p.y)
         }
-        if (root.drawing) ctx.lineTo(root.pointerX, root.pointerY)
         ctx.stroke()
       }
     }
@@ -293,7 +292,7 @@ Item {
     anchors.fill: parent
     hoverEnabled: false
     onPressed: function (mouse) {
-      if (!root.inputEnabled) { root.wakeRequested(); return }
+      if (!root.inputEnabled) root.wakeRequested()
       root.noteActivity()
       root.beginDraw(mouse.x, mouse.y)
     }
