@@ -1,0 +1,275 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Item {
+  id: root
+
+  property string statusText: "Draw pattern"
+  property bool setMode: false
+  property string firstPattern: ""
+  property bool busy: false
+  property int lockedSeconds: 0
+  property var selected: []
+  property real pointerX: 0
+  property real pointerY: 0
+  property bool drawing: false
+  property string pendingOp: ""
+
+  readonly property real padSize: Math.min(width, height) * 0.72
+  readonly property real step: padSize / 2
+  readonly property real originX: (width - padSize) / 2
+  readonly property real originY: (height - padSize) / 2
+  readonly property int dotRadius: Math.round(padSize * 0.045)
+  readonly property int hitRadius: Math.round(padSize * 0.11)
+  readonly property color accent: "#cba6f7"
+  readonly property color idleDot: "#585b70"
+  readonly property color errorColor: "#f38ba8"
+  readonly property color okColor: "#a6e3a1"
+
+  signal verified(bool ok)
+
+  function dotCenter(index) {
+    var r = Math.floor(index / 3)
+    var c = index % 3
+    return { x: originX + c * step, y: originY + r * step }
+  }
+
+  function nearestDot(x, y) {
+    var best = -1
+    var bestD = hitRadius
+    for (var i = 0; i < 9; i++) {
+      var p = dotCenter(i)
+      var dx = x - p.x
+      var dy = y - p.y
+      var d = Math.sqrt(dx * dx + dy * dy)
+      if (d < bestD) { bestD = d; best = i }
+    }
+    return best
+  }
+
+  function beginDraw(x, y) {
+    if (lockedSeconds > 0 || busy) return
+    drawing = true
+    selected = []
+    pointerX = x
+    pointerY = y
+    addPoint(x, y)
+  }
+
+  function addPoint(x, y) {
+    pointerX = x
+    pointerY = y
+    var i = nearestDot(x, y)
+    if (i >= 0 && selected.indexOf(i) === -1) {
+      var next = selected.slice()
+      next.push(i)
+      selected = next
+      schedulePaint()
+    } else {
+      schedulePaint()
+    }
+  }
+
+  function endDraw() {
+    if (!drawing) return
+    drawing = false
+    schedulePaint()
+    if (selected.length < 4) {
+      statusText = "Use 4+ dots"
+      clearLater.start()
+      return
+    }
+    var seq = selected.map(function (i) { return i + 1 }).join("-")
+    submit(seq)
+  }
+
+  function submit(seq) {
+    if (setMode) {
+      if (firstPattern === "") {
+        firstPattern = seq
+        statusText = "Draw it again"
+        clearLater.start()
+        return
+      }
+      if (firstPattern !== seq) {
+        firstPattern = ""
+        statusText = "Mismatch, start over"
+        clearLater.start()
+        return
+      }
+      request({ op: "set", pattern: seq })
+      return
+    }
+    request({ op: "verify", pattern: seq })
+  }
+
+  function request(payload) {
+    pendingOp = payload.op
+    busy = true
+    client.pendingPayload = JSON.stringify(payload)
+    client.running = true
+  }
+
+  function handleReply(line) {
+    var reply = ({} )
+    try { reply = JSON.parse(line) } catch (e) { busy = false; return }
+    busy = false
+    if (pendingOp === "status") {
+      if (reply.pattern === false) {
+        setMode = true
+        statusText = "Set a new pattern"
+      } else {
+        setMode = false
+        statusText = "Draw pattern"
+      }
+    } else if (pendingOp === "set") {
+      if (reply.ok) {
+        setMode = false
+        firstPattern = ""
+        statusText = "Pattern set"
+        verified(true)
+      } else {
+        statusText = "Set failed"
+      }
+    } else if (pendingOp === "verify") {
+      if (reply.ok) {
+        statusText = "OK"
+        verified(true)
+      } else if (reply.locked) {
+        lockedSeconds = reply.locked
+        statusText = "Locked " + reply.locked + "s"
+        lockTimer.start()
+      } else if (reply.remaining !== undefined) {
+        statusText = "Wrong (left " + reply.remaining + ")"
+      } else if (reply.no_pattern) {
+        setMode = true
+        statusText = "Set a new pattern"
+      } else {
+        statusText = "Error"
+      }
+    }
+    clearLater.start()
+  }
+
+  Timer {
+    id: clearLater
+    interval: 1200
+    onTriggered: {
+      selected = []
+      drawing = false
+      schedulePaint()
+      if (lockedSeconds <= 0 && !setMode) statusText = "Draw pattern"
+      if (setMode && firstPattern === "") statusText = "Set a new pattern"
+    }
+  }
+
+  Timer {
+    id: lockTimer
+    interval: 1000
+    repeat: true
+    onTriggered: {
+      if (lockedSeconds > 0) {
+        lockedSeconds -= 1
+        statusText = "Locked " + lockedSeconds + "s"
+        if (lockedSeconds === 0) {
+          lockTimer.stop()
+          statusText = "Draw pattern"
+        }
+      }
+    }
+  }
+
+  Process {
+    id: client
+    command: ["/usr/local/bin/duo-pattern-client"]
+    stdinEnabled: true
+    property string pendingPayload: ""
+    stdout: SplitParser {
+      onRead: function (line) { root.handleReply(line) }
+    }
+    onRunningChanged: {
+      if (running && pendingPayload !== "") {
+        write(pendingPayload + "\n")
+        pendingPayload = ""
+      }
+    }
+    onExited: {
+      if (root.busy) { root.busy = false }
+    }
+  }
+
+  Component.onCompleted: {
+    request({ op: "status" })
+  }
+
+  Timer {
+    id: paintThrottle
+    interval: 16
+    onTriggered: path.requestPaint()
+  }
+
+  function schedulePaint() {
+    if (!paintThrottle.running) paintThrottle.start()
+  }
+
+  Canvas {
+    id: path
+    renderStrategy: Canvas.Immediate
+    anchors.fill: parent
+    onPaint: {
+      var ctx = getContext("2d")
+      ctx.clearRect(0, 0, width, height)
+      ctx.lineWidth = Math.max(4, padSize * 0.025)
+      ctx.strokeStyle = root.accent
+      ctx.lineCap = "round"
+      if (root.selected.length > 0) {
+        ctx.beginPath()
+        for (var i = 0; i < root.selected.length; i++) {
+          var p = root.dotCenter(root.selected[i])
+          if (i === 0) ctx.moveTo(p.x, p.y)
+          else ctx.lineTo(p.x, p.y)
+        }
+        if (root.drawing) ctx.lineTo(root.pointerX, root.pointerY)
+        ctx.stroke()
+      }
+    }
+  }
+
+  Repeater {
+    model: 9
+    delegate: Rectangle {
+      required property int index
+      readonly property var c: root.dotCenter(index)
+      readonly property bool active: root.selected.indexOf(index) !== -1
+      x: c.x - root.dotRadius
+      y: c.y - root.dotRadius
+      width: root.dotRadius * 2
+      height: root.dotRadius * 2
+      radius: root.dotRadius
+      color: active ? root.accent : root.idleDot
+      antialiasing: true
+    }
+  }
+
+  Text {
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    anchors.topMargin: Math.round(padSize * 0.06)
+    color: root.statusText === "OK" || root.statusText === "Pattern set"
+      ? root.okColor
+      : (root.lockedSeconds > 0 || root.statusText.indexOf("Wrong") === 0
+         || root.statusText.indexOf("Mismatch") === 0 ? root.errorColor : "#cdd6f4")
+    font.pixelSize: Math.round(padSize * 0.075)
+    font.bold: true
+    text: root.statusText
+  }
+
+  MouseArea {
+    anchors.fill: parent
+    hoverEnabled: false
+    onPressed: function (mouse) { root.beginDraw(mouse.x, mouse.y) }
+    onPositionChanged: function (mouse) { if (root.drawing) root.addPoint(mouse.x, mouse.y) }
+    onReleased: function (mouse) { root.endDraw() }
+  }
+}
