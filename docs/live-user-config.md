@@ -309,6 +309,14 @@ disabled (`iw phy0 wowlan show`) and hci0 has no `power/wakeup`, so Wi-Fi and
 Bluetooth cannot wake the machine (NetworkManager deactivates wlan0 on a real
 suspend anyway).
 
+## Focus and the cursor
+
+`input:follow_mouse = 0` (`~/.config/hypr/input.lua`). With the default `1`,
+L1 + D-pad moves the keyboard focus, but the cursor still sits in the window
+you left; the next pointer event from the deck re-focuses that window, so the
+focus looks like it returned to the original one. Hover no longer focuses;
+a click/tap does.
+
 ## Gamepad (Omarchy Pocket chords)
 
 The Duo Lite's built-in gamepad (`Retroid Pocket Duo Lite Gamepad`, rsinput)

@@ -16,3 +16,8 @@ hl.config({
     hide_on_key_press = false,
   },
 })
+
+-- Click/tap to focus. With follow_mouse = 1, a pointer event over the window
+-- you just left pulls the keyboard focus back to it: after L1 + D-pad moves the
+-- focus, the deck cursor sitting in the old window re-focuses it.
+hl.config({ input = { follow_mouse = 0 } })
