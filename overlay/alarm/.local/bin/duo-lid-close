@@ -10,10 +10,17 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]
   HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
   export HYPRLAND_INSTANCE_SIGNATURE
 fi
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
 echo "$(date +%T) close start" >> "$HOME/duo-lid.log"
 # Secure the session before the panels go dark: Omarchy's sleep-lock hook
 # notifies when a suspend is prepared on an unlocked session.
 omarchy-system-lock >/dev/null 2>&1 || true
+# Let the lock surface come up before the panels go dark, or the sleep-lock
+# hook times out and reports an unlocked suspend.
+for _ in $(seq 1 20); do
+  omarchy-shell lock status 2>/dev/null | grep -q '"secure":true' && break
+  sleep 0.1
+done
 for m in DSI-1 DP-1; do
   hyprctl dispatch "hl.dsp.dpms({ action = \"disable\", monitor = \"$m\" })" >/dev/null 2>&1 || true
 done

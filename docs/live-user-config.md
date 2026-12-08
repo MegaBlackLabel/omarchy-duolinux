@@ -238,6 +238,26 @@ Live state:
   close+summon re-fired its own handler and flapped forever) and pulls focus
   back to DSI-1 every 2 s as a safety net.
 
+## Power button
+
+Omarchy ships `XF86PowerOff` bound to the system menu, and logind is configured
+with `HandlePowerKey=ignore` (`/etc/systemd/logind.conf.d/10-ignore-power-button.conf`).
+The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
+
+```lua
+o.rebind("XF86PowerOff", "Suspend", "systemctl suspend", { locked = true })
+```
+
+## Lock screen PAM
+
+The live install had no `/etc/pam.d/omarchy-lock-password`, so Quickshell's lock
+reported `missing-pam`, `lock lock` returned `missing-pam`, and
+`omarchy-system-sleep-lock` failed before every suspend ("suspending without a
+secure lock (no lock screen is configured)") after burning its budget. Running
+`omarchy-apply-lock` created the PAM file and `omarchy-shell lock status` now
+reports `"passwordPam": true`. Run it on a new image, and again if it is
+missing.
+
 ## Gamepad (Omarchy Pocket chords)
 
 The Duo Lite's built-in gamepad (`Retroid Pocket Duo Lite Gamepad`, rsinput)
