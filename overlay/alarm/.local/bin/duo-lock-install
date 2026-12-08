@@ -1,0 +1,5 @@
+#!/bin/bash
+# Idempotent installer for the duo.lock clone, run from autostart on login.
+set -euo pipefail
+here="$(cd -- "${BASH_SOURCE[0]%/*}" && pwd)"
+exec "$here/../share/duo-lock/install-duo-lock.sh"

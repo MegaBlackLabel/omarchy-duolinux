@@ -248,16 +248,15 @@ The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
 o.rebind("XF86PowerOff", "Suspend (battery)", "/home/alarm/.local/bin/duo-power-button", { locked = true })
 ```
 
-`duo-power-button` suspends with `systemctl suspend -i` on battery and does
-nothing on external power (`omarchy-power-present`), matching the lid's
-`HandleLidSwitchExternalPower=ignore`.
+`duo-power-button` is now a blank/wake toggle: the first press blanks the
+display and arms a `duo-blank-suspend` timer (default 300 s, `suspend_after`
+in `~/.config/duo/lock.conf`), the second press wakes and cancels it. It does
+not lock by itself. The sleep/startup lock is separate.
 
-The lid path goes through logind, so its delay window is also shortened: a
-`/etc/systemd/logind.conf.d/45-inhibit-delay-fast.conf` drop-in sets
-`InhibitDelayMaxSec=1` (was 15). logind then stops waiting for NetworkManager
-after 1 s; the sessions survive a `systemctl restart systemd-logind` on systemd
-262. logind only suspends on the lid on battery (`HandleLidSwitchExternalPower`
-is ignore).
+The 1 s logind override (`45-inhibit-delay-fast.conf`) was removed: it made
+`omarchy-system-sleep-lock` derive a 0 ms budget, so the session slept without
+a secure lock. The vendor `20-inhibit-delay.conf` (15 s) applies; the sleep
+lock secures well inside it.
 
 `-i` skips logind's delay inhibitors. NetworkManager holds one while it
 deactivates Wi-Fi, which took ~3.4 s on the live device (`Suspending...` at

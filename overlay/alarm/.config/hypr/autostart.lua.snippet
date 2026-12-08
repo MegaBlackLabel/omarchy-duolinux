@@ -1,2 +1,5 @@
 -- Append to ~/.config/hypr/autostart.lua (live backup: autostart.lua.bak-wvkbd):
 o.launch_on_start("/home/alarm/.local/bin/duo-duodeck.sh")
+-- duo.lock clone install/refresh (idempotent) and the login lock.
+o.launch_on_start("/home/alarm/.local/bin/duo-lock-install")
+o.launch_on_start("/home/alarm/.local/bin/duo-lock-at-start")
