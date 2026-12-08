@@ -1,0 +1,28 @@
+#!/bin/bash
+# Suspend power with a post-resume settle window. Usage: measure2 [sleep_s] [settle_s]
+b=/sys/class/power_supply/battery
+N=${1:-1800}; T=${2:-180}
+q0=$(cat "$b/charge_now"); v0=$(cat "$b/voltage_now"); t0=$(date +%s)
+log="$HOME/suspend-power.log"
+echo "start $(date -Is) charge_uah=$q0 voltage_uv=$v0 sleep_s=$N settle_s=$T" > "$log"
+sudo -n rtcwake -m mem -s "$N" >> "$log" 2>&1
+qa=$(cat "$b/charge_now")
+# Settle: the fuel gauge does not update during S3; integrate the active drain
+# over the window so it can be subtracted from the total charge drop.
+sum=0; n=0; end=$(( $(date +%s) + T ))
+while [ "$(date +%s)" -lt "$end" ]; do
+  c=$(cat "$b/current_now"); [ "$c" -lt 0 ] && c=$(( -c ))
+  sum=$(( sum + c )); n=$(( n + 1 ))
+  sleep 5
+done
+qb=$(cat "$b/charge_now"); vb=$(cat "$b/voltage_now"); t1=$(date +%s)
+awk -v q0="$q0" -v qa="$qa" -v qb="$qb" -v v0="$v0" -v vb="$vb" -v t0="$t0" -v t1="$t1" -v N="$N" -v T="$T" -v sum="$sum" -v n="$n" '
+  BEGIN{
+    dt=t1-t0
+    total=q0-qb
+    act=(n>0? (sum/n)*T/3600 : 0)
+    susp=total-act
+    avgv=(v0+vb)/2
+    e=susp*avgv/1e6
+    printf "slept=%ds settle=%ds total_drop=%.0fuAh active_drop=%.0fuAh suspend_drop=%.0fuAh power_mW=%.1f\n", N, T, total, act, susp, (N>0? 3.6*e/N:0)
+  }' | tee -a "$log"

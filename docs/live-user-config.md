@@ -288,6 +288,27 @@ suspend left it stuck). Locking is therefore off:
   re-enabled if a lock screen with its own on-screen keyboard (or a hardware
   keyboard) is added.
 
+## Suspend power
+
+`duo-suspend-measure` (in the user overlay) samples `charge_now`/`voltage_now`
+from `/sys/class/power_supply/battery`, runs `sudo rtcwake -m mem -s N`, then
+integrates the active drain for a settle window so the suspend part can be
+subtracted:
+
+```
+duo-suspend-measure 1800 180   # 30 min sleep, 3 min settle
+```
+
+Measured 2026-12-08 (battery, `mem_sleep=deep`, 27.6 Wh pack): 1800 s sleep +
+180 s settle gave `total_drop=25763 uAh`, `active_drop=27178 uAh`, so the
+suspend drop was -1415 uAh — below the noise floor, an upper bound of about
+12 mW (≈1 %/day worst case). The fuel gauge does not update during S3, so the
+total is only visible after the resume settle; short tests show 0. Wake
+sources during the test were the lid switch and the RTC only; WoWLAN is
+disabled (`iw phy0 wowlan show`) and hci0 has no `power/wakeup`, so Wi-Fi and
+Bluetooth cannot wake the machine (NetworkManager deactivates wlan0 on a real
+suspend anyway).
+
 ## Gamepad (Omarchy Pocket chords)
 
 The Duo Lite's built-in gamepad (`Retroid Pocket Duo Lite Gamepad`, rsinput)
