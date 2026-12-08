@@ -1,0 +1,7 @@
+#!/bin/bash
+# Power button: suspend on battery. On external power the Duo is docked, so do
+# not suspend (mirrors Omarchy's HandleLidSwitchExternalPower=ignore).
+if omarchy-power-present; then
+    exit 0
+fi
+systemctl suspend -i

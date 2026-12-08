@@ -1,4 +1,4 @@
 -- Power button: suspend instead of Omarchy's system menu.
-o.rebind("XF86PowerOff", "Suspend", "systemctl suspend -i", { locked = true })
+o.rebind("XF86PowerOff", "Suspend (battery)", "/home/alarm/.local/bin/duo-power-button", { locked = true })
 -- Locking is unusable on the Duo (session lock covers the deck keyboard).
 hl.unbind("SUPER + CTRL + L")

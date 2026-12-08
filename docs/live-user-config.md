@@ -245,8 +245,12 @@ with `HandlePowerKey=ignore` (`/etc/systemd/logind.conf.d/10-ignore-power-button
 The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.rebind("XF86PowerOff", "Suspend", "systemctl suspend -i", { locked = true })
+o.rebind("XF86PowerOff", "Suspend (battery)", "/home/alarm/.local/bin/duo-power-button", { locked = true })
 ```
+
+`duo-power-button` suspends with `systemctl suspend -i` on battery and does
+nothing on external power (`omarchy-power-present`), matching the lid's
+`HandleLidSwitchExternalPower=ignore`.
 
 The lid path goes through logind, so its delay window is also shortened: a
 `/etc/systemd/logind.conf.d/45-inhibit-delay-fast.conf` drop-in sets
@@ -273,6 +277,10 @@ suspend left it stuck). Locking is therefore off:
 - `omarchy-sleep-lock.service` is masked (`systemctl --user mask
   omarchy-sleep-lock.service`), so suspend/lid close do not lock. This also
   stops the "suspending without a secure lock" notification.
+- Idle locking is off too: `~/.config/omarchy/shell.json` has
+  `"idle": {"lock": 0, "screensaver": 150}` (was 300). Killing quickshell does
+  **not** unlock an active session lock (Hyprland keeps it); only a reboot
+  clears it.
 - `hl.unbind("SUPER + CTRL + L")` in `~/.config/hypr/bindings.lua`.
 - `duo-lid-close` does not call `omarchy-system-lock`.
 - The PAM file from the earlier `omarchy-apply-lock` run
