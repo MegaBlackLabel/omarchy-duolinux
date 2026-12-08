@@ -50,9 +50,10 @@ The SD boot path is a duolinux initramfs, not an Arch preset:
    Plymouth must release DRM *before* Hyprland creates its backend; waiting for
    `wayland-1` first makes Hyprland abort with `CBackend::create() failed`.
    After `plymouth quit`, the deck stays dark until `wayland-1` exists, then
-   the bottom backlight is restored — lighting it earlier shows Plymouth’s
-   last frame (the logo). `duo-bottom-bl-on-force.service` skips while the
-   hold is active. `Type=simple` matters: as `Type=oneshot` the target waited
+   the deck stays dark until duodeck’s layer exists before the bottom backlight
+   is restored — `wayland-1` alone is too early and lighting it then shows
+   Plymouth’s last frame (the logo). `duo-bottom-bl-on-force.service` skips
+   while the hold is active. `Type=simple` matters: as `Type=oneshot` the target waited
    for the script to finish, so multi-user/graphical stalled for the whole hold
    and uwsm’s 60 s `graphical.target` wait expired without starting Hyprland.
    The stock `plymouth-quit.service` and `plymouth-quit-wait.service` are

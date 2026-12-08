@@ -28,6 +28,12 @@ log_and_exit() {
             wayland_ready && break
             sleep 0.2
         done
+        # wayland-1 exists before the compositor has painted. Light the deck
+        # only once duodeck's layer is up, or Plymouth's last frame shows.
+        for _ in $(seq 1 75); do
+            duodeck_ready && break
+            sleep 0.2
+        done
         sleep 0.3
     fi
     # Restore after plymouth has released the displays so the bottom screen
@@ -47,6 +53,19 @@ hypr_ready() {
             fi
         done
         if [ -n "$(find "$d" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+duodeck_ready() {
+    local d sig
+    for d in "${RUNTIME_DIR}"/hypr/*/; do
+        [ -d "$d" ] || continue
+        sig=$(basename "$d")
+        if XDG_RUNTIME_DIR="$RUNTIME_DIR" HYPRLAND_INSTANCE_SIGNATURE="$sig" \
+            hyprctl layers 2>/dev/null | grep -q "namespace: duodeck"; then
             return 0
         fi
     done

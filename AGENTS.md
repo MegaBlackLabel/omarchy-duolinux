@@ -122,7 +122,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 - Plymouth theme `omarchy-duo` parks non-primary heads, preferring a portrait head (DSI-1) then largest area, and centres the logo on that head.
 - Parking heads was not enough on this device’s DRM (shared sprite origin); the **DP-1 / `serial0-0` (panel-bottom) backlight is blanked** during the splash and restored after `plymouth quit`. Never write the top screen’s PWM backlight (`/sys/class/backlight/backlight`).
 - Owner visually confirmed the bottom logo is gone (2026-12-06). Tux “penguins” are gone (`logo.nologo`).
-- `duo-plymouth-hold` is `Type=simple` (2026-12-08). As a oneshot it blocked multi-user/graphical until its timeout, so uwsm’s 60 s `graphical.target` wait expired and Hyprland never started. It quits Plymouth on Hyprland’s instance dir (Plymouth must release DRM before Hyprland’s backend, or Hyprland aborts with `CBackend::create() failed`), then keeps the deck dark until `wayland-1` exists before restoring the bottom backlight. The last-resort restore timer skips while the hold is active.
+- `duo-plymouth-hold` is `Type=simple` (2026-12-08). As a oneshot it blocked multi-user/graphical until its timeout, so uwsm’s 60 s `graphical.target` wait expired and Hyprland never started. It quits Plymouth on Hyprland’s instance dir (Plymouth must release DRM before Hyprland’s backend, or Hyprland aborts with `CBackend::create() failed`), then keeps the deck dark until duodeck's layer exists (`wayland-1` alone is too early) before restoring the bottom backlight. The last-resort restore timer skips while the hold is active.
 
 ## Safety rules
 
