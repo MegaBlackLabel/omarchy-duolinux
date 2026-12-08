@@ -15,6 +15,9 @@ Item {
   property real pointerY: 0
   property bool drawing: false
   property string pendingOp: ""
+  property bool inputEnabled: true
+
+  signal wakeRequested()
 
   readonly property real padSize: Math.min(width, height) * 0.72
   readonly property real step: padSize / 2
@@ -28,6 +31,18 @@ Item {
   readonly property color okColor: "#a6e3a1"
 
   signal verified(bool ok)
+
+  onInputEnabledChanged: {
+    if (!inputEnabled) resetInput()
+  }
+
+  function resetInput() {
+    selected = []
+    drawing = false
+    firstPattern = ""
+    statusText = setMode ? "Set a new pattern" : "Draw pattern"
+    schedulePaint()
+  }
 
   function dotCenter(index) {
     var r = Math.floor(index / 3)
@@ -268,7 +283,10 @@ Item {
   MouseArea {
     anchors.fill: parent
     hoverEnabled: false
-    onPressed: function (mouse) { root.beginDraw(mouse.x, mouse.y) }
+    onPressed: function (mouse) {
+      if (!root.inputEnabled) { root.wakeRequested(); return }
+      root.beginDraw(mouse.x, mouse.y)
+    }
     onPositionChanged: function (mouse) { if (root.drawing) root.addPoint(mouse.x, mouse.y) }
     onReleased: function (mouse) { root.endDraw() }
   }
