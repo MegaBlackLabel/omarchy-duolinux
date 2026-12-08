@@ -67,8 +67,8 @@ Duo Lite に載せるための検証・計画。実装前のレビュー用。
    - Duo の overlay（Hyprland / duodeck / 音声 / pin など）を新ホームへレンダリング
    - `getty@tty1` の autologin を owner に変更
    - `owner` を書き、`pending` を消して再起動
-3. 完了後の通常ブートは owner で autologin（パスワードログインにするなら
-   autologin drop-in を外す。設計選択）。
+3. 完了後の通常ブートは owner で autologin。**起動直後にパターンロック**を
+   かける（`docs/pattern-lock.md`）。パターン未設定なら初回ロックが設定モード。
 
 ### 3.3 owner の選択肢
 
@@ -122,7 +122,7 @@ ext4 なので**削除であって完全消去ではない**。必要なら `fst
 | 1 | 状態フラグ + リセット service（UI なし） | 一時ユーザーで reset を実行し、次回起動で消えること |
 | 2 | デバッグモード（boot entry / フラグ + service） | debug 起動で NOPASSWD/SSH、通常起動で無効を確認 |
 | 3 | setup セッション（Hyprland + duodeck + 端末 TUI）と root helper | 予備 SD で初回作成 → owner autologin → デスクトップ |
-| 4 | overlay レンダリング（新規 owner）と production 化 | 新規 owner で duodeck / pin / 音声 / 電源設定が動く |
+| 4 | パターンロック（`docs/pattern-lock.md`）と overlay レンダリング | DP-1 で解除、失敗ロック、起動/idle/サスペンド、新規 owner で duodeck / pin / 音声 |
 | 5 | イメージ再ビルドに折り込み、docs 更新 | Stage B を焼いて初回起動から確認 |
 
 実機での書き込み（SD boot / eMMC）は AGENTS の安全ルールに従い、バックアップと
@@ -153,10 +153,23 @@ ext4 なので**削除であって完全消去ではない**。必要なら `fst
 - **初回 UI の失敗**: setup セッションが上がらないと詰むので、シリアル / SSH の
   復旧経路（USB ガジェット sshd）を残す。
 
-## 7. 要決定事項
+## 7. 決定（2026-12-08）
 
-1. owner は新規作成（B）か、`alarm` 継続（A）か、改名（C）か。
-2. 通常ログインは **autologin** か **パスワード**か。
-3. デバッグモードは **起動エントリ**か **フラグ**か。SSH 鍵はどれを使うか。
-4. 初期化で消す範囲（machine-id / SSH 鍵 / Wi-Fi / ホスト名まで消すか）。
-5. 予備 SD での検証手順と、実機 SD への反映タイミング（オーナー承認）。
+1. **owner は新規作成（B）**。`alarm` は setup / 復旧用に残す。
+2. **通常ログイン = autologin + 起動時パターンロック（方式A）**。パスワード
+   ログインは greeter + OSK が必要なので採用しない。
+3. **パターン**: 3×3、最小4点、失敗5回で30秒（以降 60/120/300 秒）、初回必須。
+   保存は `/var/lib/duo/pattern`（root、Argon2id）。DP-1 にパッド、DSI-1 は
+   ロゴ/状態 + 既存パスワードフィールド（物理キーボード用）。詳細は
+   `docs/pattern-lock.md`。
+4. **セッションロック**: 起動時 + idle 300秒 + サスペンド。`omarchy-sleep-lock`
+   の mask を解除。
+5. **デバッグモード**: フラグ + `duo-debug on|off`。`alarm` の NOPASSWD + SSH 鍵。
+   本番は既定オフ。デバッグ中は起動時ロックをスキップ。
+6. **リセット範囲**: owner + machine-id + SSH ホスト鍵 + Wi-Fi 接続 + ホスト名。
+7. **`alarm`**: 残す（setup / 復旧用）。
+8. **初回UI**: setup セッション + 端末 TUI（upstream `setup-form.sh` を再利用）。
+   パターンは owner 作成後の初回ロック（set モード）で設定。
+9. **復旧**: `duo.nolock=1` の起動エントリ（承認後）、デバッグモードのロック
+   スキップ、SSH からの `duo-pattern reset`、最終手段は factory reset。
+10. **進め方**: パターンロック（Phase 4）を先に。ライブ検証は復旧経路を入れてから。

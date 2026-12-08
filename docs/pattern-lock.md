@@ -1,0 +1,137 @@
+# パターンロック設計（Phase 4）
+
+2026-12-08 確定。`docs/user-provisioning.md` の Phase 4。
+autologin + 起動時パターンロック（方式A）。下画面（DP-1）に 3×3 パッドを描き、
+ロックUI自身がタッチを受ける。duodeck はロック中不要。
+
+## 1. UX
+
+- 起動 → autologin（バックグラウンド）→ **即ロック**。DSI-1 にロゴ/状態、DP-1 に 3×3 パッド
+- なぞって解除。失敗5回で30秒待ち、以降 60/120/300 秒に延長
+- 初回（パターン未設定）は同じ画面で「新規パターンを2回描く」モード
+- idle 300秒 / サスペンドでも同じパッド
+- `duo.nolock=1`（起動エントリ）またはデバッグモード中はロックしない（復旧用）
+
+## 2. 構成
+
+```mermaid
+flowchart LR
+  start[duo-lock-at-start<br/>user service] -->|omarchy-system-lock| shell[Quickshell lock<br/>clone plugin]
+  idle[shell idle /<br/>sleep-lock] --> shell
+  shell -->|DP-1: PatternView<br/>DSI-1: LockView| pad[3x3 pad / password]
+  pad -->|pattern via stdin| client[duo-pattern-client]
+  client -->|unix socket| daemon[duo-patternd root]
+  daemon -->|argon2id verify| state[(/var/lib/duo/pattern<br/>0600 root)]
+  nolock[duo.nolock=1 / debug] -. skip .-> start
+  nolock -. suppress .-> shell
+```
+
+## 3. ロックUI（Omarchy lock の clone）
+
+- `~/.config/omarchy/plugins/duo.lock/` に `omarchy.lock` を clone。
+  `manifest.json`: `id: "duo.lock"`, `clonedFrom: "omarchy.lock"`,
+  `kinds: ["service"]`, `keepLoaded: true`。
+  `PluginRegistry.qml` は widget 以外の clone で元を自動 disable する（`:584`）。
+  clone が有効化されることを実機で確認する（Phase 4-1）。
+- `Service.qml`:
+  - `WlSessionLockSurface` の中身を画面で分岐。
+    `lockSurface.screen.name === "DP-1"` → `PatternView`、
+    それ以外 → 既存の `LockView`（壁紙/パスワード。物理キーボード用に残す）。
+  - `PatternView` の `submitPattern(sequence)` を受け、
+    `duo-pattern-client verify` に stdin で渡す。
+    - `ok` → `root.finishUnlock()`
+    - `fail` → 失敗表示、残り回数
+    - `locked <s>` → カウントダウン表示、入力不可
+  - パターン未設定（`status` が `no-pattern`）→ 「新規設定」モード（2回描いて一致で `set`）
+  - `duo.nolock=1` または `/var/lib/duo/debug` を検出したら
+    `requestSessionLock` を早期 return（idle/suspend もロックしない）
+- `PatternView.qml`（新規）:
+  - 3×3 ドット、`MouseArea` の pressed/moved/released で軌跡。
+    タッチは合成マウスで来る想定。必要なら `MultiPointTouchArea`。
+  - 最小4点、重複はスキップ、線を描画、リリースで確定
+  - 失敗でシェイク + 回数、ロック中は残り秒
+  - 800×600 の DP-1 に収まるレイアウト
+
+## 4. 認証デーモン（root）
+
+- `duo-patternd`: root、systemd socket activation
+  - `/run/duo-pattern.sock`（`SocketMode=0660`, `SocketGroup=wheel`。owner は wheel）
+  - 実装: Python 3 + ctypes で **libsodium**（導入済み 1.0.22）の
+    `crypto_pwhash_str` / `crypto_pwhash_str_verify`（Argon2id）。
+    追加パッケージ不要。`argon2` / `python-argon2-cffi` は extra にあるが使わない
+  - 状態: `/var/lib/duo/pattern`（0600 root）:
+    ```json
+    {"v":1,"hash":"$argon2id$...","fails":0,"locked_until":0}
+    ```
+  - API（1接続1リクエスト、JSON line）:
+    - `{"op":"verify","pattern":"1-2-3-6-9"}` →
+      `{"ok":true}` / `{"ok":false,"remaining":n}` / `{"ok":false,"locked":s}`
+    - `{"op":"set","pattern":...}` → パターン未設定時のみ許可（初回）。
+      既存ありは root CLI (`duo-pattern set`) のみ
+    - `{"op":"status"}` → `{"pattern":true|false,"locked":s}`
+  - レート制限は**デーモン側**で強制（ロックUIを再起動しても回避不可）。
+    失敗5回で30秒、以降5回ごとに 60/120/300 秒。成功でリセット。`locked_until` 永続化
+  - 切断/異常終了しても state は原子的に書く（temp + rename）
+- `duo-pattern-client`: ユーザー用の薄いクライアント。stdin からパターンを受け、
+  ソケットへ JSON を送って結果を1行で返す。QML の `Process` から実行
+- `duo-pattern`: root CLI（`set` / `reset` / `status`）。SSH（デバッグ）から復旧に使う
+
+## 5. 起動時 / idle / サスペンド
+
+- `duo-lock-at-start.service`（systemd user、`WantedBy=graphical-session.target`）:
+  1. `/proc/cmdline` に `duo.nolock=1` → 何もしない
+  2. `/var/lib/duo/debug` あり → 何もしない
+  3. それ以外 → `omarchy-system-lock`
+  - デスクトップが一瞬見える可能性はある。気になるなら autostart の先頭に置く
+- idle: `~/.config/omarchy/shell.json` を `"idle": {"lock": 300, "screensaver": 150}` に戻す
+- サスペンド: `omarchy-sleep-lock.service` の mask を解除（`systemctl --user unmask`）。
+  ロックが `secure` を報告すれば「ロックされませんでした」通知は出ない
+- `SUPER + CTRL + L` の bind を戻す（任意）
+
+## 6. 復旧
+
+- 起動エントリ `duo-nolock`（extlinux/BLS の cmdline に `duo.nolock=1`）
+  - ロックしない。パターン忘れ・UI不具合時の非常口
+  - boot パーティション書き込みはオーナー承認
+- デバッグモード（`/var/lib/duo/debug`）: 起動時ロックをスキップ + NOPASSWD + SSH
+- SSH（デバッグ）から `sudo duo-pattern reset` で `/var/lib/duo/pattern` を削除
+  - ロック中でも次回起動（nolock またはパターン未設定の set モード）で復旧
+- 最終手段: `duo-factory-reset`（owner 削除・パターン削除）
+
+## 7. セキュリティ上の注意
+
+- パターンは Argon2id（libsodium の対話パラメータ）で保存、root のみ読める。
+  それでもパターン空間は約38万通り。SD を抜いてハッシュを取られると総当たり可能
+- autologin のセッションは裏で起動済み。ロックは**カジュアル**な境界で、
+  `duo.nolock` / 再起動 / SSH で回避できる。LUKS/FBE が無いのでデータ保護は別問題
+- 試行制限はデーモン側。ロックUIの再起動・QML の差し替えでは回避できない
+- ソケットは root:wheel 0660。wheel 以外のローカルユーザーは接続不可
+
+## 8. テスト計画
+
+- デーモン（TDD）: set/verify、誤り、5回→30秒、延長、成功リセット、状態の原子性、
+  未設定時の set 許可、既存時の set 拒否。libsodium が要るのでホストで実行可
+- クライアント: デーモンとの JSON 往復（pytest）
+- QML: 実機で DP-1 タッチ、4点未満、失敗表示、ロック中カウントダウン、初回 set モード
+- 統合: 起動→ロック、idle 300秒、サスペンド→復帰→ロック、`duo.nolock` 起動、
+  デバッグモード、SSH reset
+- clone の registry: 元ロックが disable され、clone が `resolveEnabledId("omarchy.lock")`
+  になること（shell のログ/状態で確認）
+- ライブ検証は**復旧経路（nolock エントリ / debug SSH）を先に**用意してから
+
+## 9. 実装順
+
+1. **Phase 4-1 調査**: lock の clone が効くか（user plugin + registry）。DP-1 分岐の最小表示
+2. **Phase 4-2 デーモン**: `duo-patternd` + `duo-pattern-client` + `duo-pattern` CLI を TDD
+3. **Phase 4-3 UI**: `PatternView.qml`（set/verify/失敗/ロック）を clone に追加
+4. **Phase 4-4 統合**: 起動ロック service、idle/suspend 再有効化、nolock/debug 抑制
+5. **Phase 4-5 復旧**: nolock 起動エントリ（承認後）、SSH reset、factory reset 連携
+6. **Phase 4-6 検証**: ライブで一通り → 予備SDイメージに折り込み
+
+## 10. 未確認・要調査
+
+- `PluginRegistry` の clone が keepLoaded な service を置き換えるか（実機で確認）
+- Quickshell の `WlSessionLockSurface` でタッチが `MouseArea` に届くか
+  （ダメなら `MultiPointTouchArea` / `PointHandler`）
+- libsodium の Argon2id パラメータ（対話用でこの SoC 何秒か）と UI の体感
+- 起動時ロックのちらつき（autostart 順序でどこまで消せるか）
