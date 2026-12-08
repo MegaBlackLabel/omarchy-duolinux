@@ -1,0 +1,21 @@
+#!/usr/bin/python3
+import os
+import sys
+
+sys.path.insert(0, "/usr/local/lib")
+
+from duo_pattern.server import PatternServer
+from duo_pattern.store import PatternStore
+
+STATE = "/var/lib/duo/pattern"
+SOCKET = "/run/duo-pattern.sock"
+
+
+def main():
+    os.makedirs("/var/lib/duo", mode=0o700, exist_ok=True)
+    server = PatternServer(SOCKET, PatternStore(STATE))
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

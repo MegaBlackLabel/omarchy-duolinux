@@ -1,0 +1,11 @@
+[project]
+name = "duo-pattern"
+version = "0.1.0"
+description = "Duo Lite pattern-lock verifier (Argon2id via libsodium)"
+requires-python = ">=3.12"
+
+[tool.uv]
+package = true
+
+[dependency-groups]
+dev = ["pytest"]

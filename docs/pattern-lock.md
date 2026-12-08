@@ -54,11 +54,11 @@ flowchart LR
 
 ## 4. 認証デーモン（root）
 
-- `duo-patternd`: root、systemd socket activation
-  - `/run/duo-pattern.sock`（`SocketMode=0660`, `SocketGroup=wheel`。owner は wheel）
+- `duo-patternd`: root、`duo-pattern.service`（デーモンが
+  `/run/duo-pattern.sock` を 0660 root:wheel で作る。socket activation は使わない）
   - 実装: Python 3 + ctypes で **libsodium**（導入済み 1.0.22）の
     `crypto_pwhash_str` / `crypto_pwhash_str_verify`（Argon2id）。
-    追加パッケージ不要。`argon2` / `python-argon2-cffi` は extra にあるが使わない
+    追加パッケージ不要。実装は `tools/duo-pattern/`（uv + pytest）
   - 状態: `/var/lib/duo/pattern`（0600 root）:
     ```json
     {"v":1,"hash":"$argon2id$...","fails":0,"locked_until":0}
@@ -119,10 +119,16 @@ flowchart LR
   になること（shell のログ/状態で確認）
 - ライブ検証は**復旧経路（nolock エントリ / debug SSH）を先に**用意してから
 
-## 9. 実装順
+## 9. 実装順（進捗）
 
-1. **Phase 4-1 調査**: lock の clone が効くか（user plugin + registry）。DP-1 分岐の最小表示
-2. **Phase 4-2 デーモン**: `duo-patternd` + `duo-pattern-client` + `duo-pattern` CLI を TDD
+1. **Phase 4-1 調査: 完了**。ライブで `duo.lock` を clone し、
+   `listPlugins` で `duo.lock enabled=true / omarchy.lock enabled=false`、
+   `lock status` が clone から応答（journal `duo.lock: status served`）を確認。
+   注意: clone の壁紙 webp は Qt がデコードできず警告（パッドは単色背景にする）。
+2. **Phase 4-2 デーモン: コア完了**。`tools/duo-pattern/`（store/server/client、
+   libsodium Argon2id、5回→30/60/120/300 秒）。TDD 14 tests pass。
+   `image-build/overlay` に `duo-patternd` / `duo-pattern-client` / `duo-pattern` /
+   `duo-pattern.service` を追加
 3. **Phase 4-3 UI**: `PatternView.qml`（set/verify/失敗/ロック）を clone に追加
 4. **Phase 4-4 統合**: 起動ロック service、idle/suspend 再有効化、nolock/debug 抑制
 5. **Phase 4-5 復旧**: nolock 起動エントリ（承認後）、SSH reset、factory reset 連携
