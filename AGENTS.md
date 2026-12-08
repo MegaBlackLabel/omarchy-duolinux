@@ -39,8 +39,8 @@ This repository: https://github.com/MegaBlackLabel/omarchy-duolinux
 Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 - On-screen keyboard + trackpad for the lower screen (GPUI layer-shell, virtual-keyboard, fcitx5 + Mozc candidate bar).
-- Current `origin/main` at handoff: `08fdc1e` (“feat(deck): workspace icons and the keys-mode gamepad hint”, 2026-12-08).
-- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-08 13:52 JST) sha256 `c51d1d080b9577ac1fef6ccff70881461ff0529e1206c17411a79b4eefa713ec` (2026-12-08 13:52 JST), cross-built on zx01 (`cargo build --release --target aarch64-unknown-linux-gnu -p duodeck`, 3m43s incremental), scp + `systemctl --user restart duodeck.service`. Units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`. The previous lowerdeck app is kept as `.bak-rename` (binary/units/autostart/log).
+- Current `origin/main` at handoff: `3835b10` (“fix(deck): keep the workspace arrow icons inside the D-pad”, 2026-12-08).
+- Live binary on the Duo (`~/.local/bin/duodeck`, 2026-12-08 14:05 JST) sha256 `c08ee2ae42df8cf25b283b78dfe3a832938b1be1c395320bd86fa1aba77dcd14` (2026-12-08 14:05 JST), cross-built on zx01 (`cargo build --release --target aarch64-unknown-linux-gnu -p duodeck`, 3m43s incremental), scp + `systemctl --user restart duodeck.service`. Units `duodeck.service` / `duodeck-watchdog.*`, launcher `duo-duodeck.sh`, log `~/duodeck.log`, layer namespace/app_id `duodeck` / `omarchy-duodeck`, config `~/.config/omarchy-duodeck/`. The previous lowerdeck app is kept as `.bak-rename` (binary/units/autostart/log).
 - The duodeck binary is **not** shipped in omarchy-duolinux; build it from omarchy-duodeck and install to `~/.local/bin/duodeck`.
 
 ## Device access
