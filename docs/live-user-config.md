@@ -248,6 +248,13 @@ The user config rebinds it to suspend in `~/.config/hypr/bindings.lua`:
 o.rebind("XF86PowerOff", "Suspend", "systemctl suspend -i", { locked = true })
 ```
 
+The lid path goes through logind, so its delay window is also shortened: a
+`/etc/systemd/logind.conf.d/45-inhibit-delay-fast.conf` drop-in sets
+`InhibitDelayMaxSec=1` (was 15). logind then stops waiting for NetworkManager
+after 1 s; the sessions survive a `systemctl restart systemd-logind` on systemd
+262. logind only suspends on the lid on battery (`HandleLidSwitchExternalPower`
+is ignore).
+
 `-i` skips logind's delay inhibitors. NetworkManager holds one while it
 deactivates Wi-Fi, which took ~3.4 s on the live device (`Suspending...` at
 15:46:26.696, wlan0 disconnected 15:46:30.093), and logind waited for it
