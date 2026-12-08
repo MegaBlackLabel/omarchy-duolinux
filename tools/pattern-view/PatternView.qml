@@ -20,6 +20,15 @@ Item {
   signal wakeRequested()
   signal activity()
 
+  property double lastActivityAt: 0
+
+  function noteActivity() {
+    var now = Date.now()
+    if (now - lastActivityAt < 800) return
+    lastActivityAt = now
+    activity()
+  }
+
   readonly property real padSize: Math.min(width, height) * 0.72
   readonly property real step: padSize / 2
   readonly property real originX: (width - padSize) / 2
@@ -35,11 +44,14 @@ Item {
 
   onInputEnabledChanged: {
     if (!inputEnabled) resetInput()
+    resetInput()
   }
 
   function resetInput() {
     selected = []
     drawing = false
+    pointerX = 0
+    pointerY = 0
     firstPattern = ""
     statusText = setMode ? "Set a new pattern" : "Draw pattern"
     schedulePaint()
@@ -122,7 +134,7 @@ Item {
 
   function request(payload) {
     pendingOp = payload.op
-    busy = true
+    busy = payload.op !== "status"
     client.pendingPayload = JSON.stringify(payload)
     client.running = true
   }
@@ -139,6 +151,7 @@ Item {
         setMode = false
         statusText = "Draw pattern"
       }
+      return
     } else if (pendingOp === "set") {
       if (reply.ok) {
         setMode = false
@@ -287,9 +300,16 @@ Item {
     onPressed: function (mouse) {
       if (!root.inputEnabled) { root.wakeRequested(); return }
       root.activity()
+      root.noteActivity()
       root.beginDraw(mouse.x, mouse.y)
     }
-    onPositionChanged: function (mouse) { if (root.drawing) root.addPoint(mouse.x, mouse.y) }
     onReleased: function (mouse) { root.activity(); root.endDraw() }
+    onPositionChanged: function (mouse) {
+      if (root.drawing) {
+        root.noteActivity()
+        root.addPoint(mouse.x, mouse.y)
+      }
+    }
+    onReleased: function (mouse) { root.noteActivity(); root.endDraw() }
   }
 }
