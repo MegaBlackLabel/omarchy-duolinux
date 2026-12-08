@@ -7,7 +7,9 @@ own backlight and is not touched by them, so it stayed at whatever level it
 had. This poller mirrors the top's percentage onto the bottom; it also
 re-asserts it if another boot service writes the bottom after us.
 """
+import os
 import pathlib
+import subprocess
 import sys
 import time
 
@@ -22,8 +24,21 @@ def num(path):
         return None
 
 
+def splash_active():
+    """The deck must stay dark while Plymouth shows and until duodeck paints."""
+    if os.path.exists("/run/plymouth/pid"):
+        return True
+    # duo-plymouth-hold restores the panel after duodeck's layer is up.
+    return subprocess.run(
+        ["systemctl", "is-active", "--quiet", "duo-plymouth-hold.service"]
+    ).returncode == 0
+
+
 def main():
     while True:
+        if splash_active():
+            time.sleep(0.5)
+            continue
         top = num(TOP / "brightness")
         top_max = num(TOP / "max_brightness")
         bottom = num(BOTTOM / "brightness")

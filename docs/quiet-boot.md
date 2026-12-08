@@ -65,6 +65,10 @@ The SD boot path is a duolinux initramfs, not an Arch preset:
    used; it `BindsTo=display-manager.service`, and this machine has no
    display manager.
 
+`duo-brightness-link` also skips while `/run/plymouth/pid` exists or while
+`duo-plymouth-hold.service` is active. It otherwise mirrors the top percentage
+every 0.5 s and would light the deck on Plymouth's last frame (the logo).
+
 `/boot/loader/loader.conf` still has `timeout 5`. If OpenABL shows a text
 menu for those 5 seconds, that is an OpenABL-side change.
 
