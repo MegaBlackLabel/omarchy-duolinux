@@ -61,6 +61,10 @@ Item {
   property string backgroundSignature: ""
   property string lastEvent: "init"
   property string lastEventAt: ""
+  property string lockReason: ""
+  property bool debugFilePresent: false
+  property bool nolockCmdline: false
+  readonly property bool recoveryMode: debugFilePresent || nolockCmdline
   readonly property bool videoBackground: Util.isVideoPath(backgroundPath)
   property bool strandedLock: false
   property bool blanked: false
@@ -235,6 +239,7 @@ Item {
     resetAuthenticationState()
     lockRequested = true
     lockStartedAt = Date.now()
+    lockReason = lockIdleMonitor.isIdle ? "idle" : "manual"
     armBlankTimer()
     runBlank()
     logEvent("lock-requested")
@@ -574,6 +579,8 @@ Item {
         inputEnabled: root.lockRequested
         loadBackground: root.locked
         passwordText: root.enteredPassword
+        lockReason: root.lockReason
+        recoveryMode: root.recoveryMode
         onPasswordTextEdited: function(password) { root.enteredPassword = password }
         onSubmitPassword: function(password) { root.submitPassword(password) }
         onClearFailureRequested: root.failureMessage = ""
@@ -584,6 +591,7 @@ Item {
         anchors.fill: parent
         visible: lockSurface.bottomScreen
         inputEnabled: !root.blanked
+        recoveryMode: root.recoveryMode
         onWakeRequested: root.runWake()
         onActivity: root.armBlankTimer()
         onVerified: function(ok) { if (ok) root.finishUnlock() }
@@ -997,6 +1005,23 @@ Item {
     onFileChanged: reload()
   }
 
+  FileView {
+    path: "/var/lib/duo/debug"
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.debugFilePresent = true
+    onLoadFailed: root.debugFilePresent = false
+    onFileChanged: reload()
+  }
+
+  FileView {
+    path: "/proc/cmdline"
+    watchChanges: false
+    printErrors: false
+    onLoaded: root.nolockCmdline = text().indexOf("duo.nolock=1") !== -1
+    onLoadFailed: root.nolockCmdline = false
+  }
+
   // No lock before PAM is known good. An answer from before then may be stale --
   // the failsafe can be cleared from a TTY -- so re-ask rather than act on it.
   onPasswordPamConfiguredChanged: {
@@ -1051,7 +1076,9 @@ Item {
         fingerprintUnavailable: root.fingerprintUnavailable,
         authenticating: root.authenticating,
         lastEvent: root.lastEvent,
-        lastEventAt: root.lastEventAt
+        lastEventAt: root.lastEventAt,
+        lockReason: root.lockReason,
+        recovery: root.recoveryMode
       })
     }
 

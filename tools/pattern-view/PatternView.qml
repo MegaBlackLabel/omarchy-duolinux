@@ -16,6 +16,9 @@ Item {
   property bool drawing: false
   property string pendingOp: ""
   property bool inputEnabled: true
+  property string subText: ""
+  property bool linesHidden: false
+  property bool recoveryMode: false
 
   signal wakeRequested()
   signal activity()
@@ -27,6 +30,17 @@ Item {
     if (now - lastActivityAt < 800) return
     lastActivityAt = now
     activity()
+  }
+
+  function applyLockConf() {
+    var lines = lockConfView.text().split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim()
+      if (line.indexOf("pattern_invisible=") === 0) {
+        var value = line.substring("pattern_invisible=".length).trim()
+        linesHidden = (value === "1" || value === "true")
+      }
+    }
   }
 
   readonly property real padSize: Math.min(width, height) * 0.50
@@ -44,6 +58,10 @@ Item {
 
   onInputEnabledChanged: {
     if (!inputEnabled) resetInput()
+  }
+
+  onVisibleChanged: {
+    if (visible) request({ op: "status" })
   }
 
   function resetInput() {
@@ -137,6 +155,7 @@ Item {
       }
       next.push(i)
       selected = next
+      if (setMode) statusText = selected.length + " dots"
     }
     schedulePaint()
   }
@@ -145,6 +164,11 @@ Item {
     if (!drawing) return
     drawing = false
     schedulePaint()
+    if (setMode && selected.length < 6) {
+      statusText = "Use 6+ dots"
+      clearLater.start()
+      return
+    }
     if (selected.length < 4) {
       statusText = "Use 4+ dots"
       clearLater.start()
@@ -155,6 +179,7 @@ Item {
   }
 
   function submit(seq) {
+    subText = ""
     if (setMode) {
       if (firstPattern === "") {
         firstPattern = seq
@@ -198,6 +223,8 @@ Item {
         setMode = false
         statusText = "Draw pattern"
       }
+      var prevFails = reply.prev_fails || 0
+      subText = (!setMode && prevFails > 0) ? ("Wrong attempts before unlock: " + prevFails) : ""
       return
     } else if (pendingOp === "set") {
       if (reply.ok) {
@@ -275,6 +302,16 @@ Item {
     }
   }
 
+  FileView {
+    id: lockConfView
+    path: Quickshell.env("HOME") + "/.config/duo/lock.conf"
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.applyLockConf()
+    onLoadFailed: root.linesHidden = false
+    onFileChanged: reload()
+  }
+
   Timer {
     id: paintThrottle
     interval: 16
@@ -295,7 +332,7 @@ Item {
       ctx.lineWidth = Math.max(4, padSize * 0.025)
       ctx.strokeStyle = root.accent
       ctx.lineCap = "round"
-      if (root.selected.length > 0) {
+      if (root.selected.length > 0 && !root.linesHidden) {
         ctx.beginPath()
         for (var i = 0; i < root.selected.length; i++) {
           var p = root.dotCenter(root.selected[i])
@@ -341,6 +378,7 @@ Item {
   }
 
   Text {
+    id: statusLabel
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
     anchors.topMargin: Math.round(padSize * 0.06)
@@ -351,6 +389,29 @@ Item {
     font.pixelSize: Math.round(padSize * 0.075)
     font.bold: true
     text: root.statusText
+  }
+
+  Text {
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: statusLabel.bottom
+    anchors.topMargin: Math.round(padSize * 0.02)
+    color: root.errorColor
+    font.pixelSize: Math.round(padSize * 0.055)
+    font.bold: true
+    visible: text.length > 0
+    text: root.subText
+  }
+
+  Text {
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    anchors.rightMargin: Math.round(padSize * 0.08)
+    anchors.bottomMargin: Math.round(padSize * 0.08)
+    color: root.errorColor
+    font.pixelSize: Math.round(padSize * 0.06)
+    font.bold: true
+    visible: root.recoveryMode
+    text: "RECOVERY"
   }
 
   MouseArea {

@@ -43,12 +43,25 @@ flowchart LR
     - `fail` → 失敗表示、残り回数
     - `locked <s>` → カウントダウン表示、入力不可
   - パターン未設定（`status` が `no-pattern`）→ 「新規設定」モード（2回描いて一致で `set`）
-  - `duo.nolock=1` または `/var/lib/duo/debug` を検出したら
-    `requestSessionLock` を早期 return（idle/suspend もロックしない）
+  - `status` 応答の `prev_fails`（直前の解除までに連続で失敗した回数）が
+    0 より大きいとき、赤字で「Wrong attempts before unlock: N」を表示する
+  - 復旧モード（`/var/lib/duo/debug` 存在、または cmdline に `duo.nolock=1`）を
+    Service が検出して両画面に RECOVERY バッジを表示し、status JSON に
+    `recovery` と `lockReason`（manual/idle）を出す。ロックの抑制自体は
+    `duo-lock-at-start` 側のみで、Service のバッジは表示専用
+  - 上画面（DSI-1）の `LockView` に時計・日付・バッテリー残量・ロック理由を表示
+  - `duo.nolock=1` または `/var/lib/duo/debug` は表示専用に検出する（バッジと
+    status の `recovery`）。ロックの抑制は `duo-lock-at-start` 側のみで、
+    Service 自体は早期 return しない（手動ロックではバッジ付きで画面が出る）
 - `PatternView.qml`（新規）:
   - 3×3 ドット、`MouseArea` の pressed/moved/released で軌跡。
     タッチは合成マウスで来る想定。必要なら `MultiPointTouchArea`。
   - 最小4点、重複はスキップ、線を描画、リリースで確定
+  - 設定モードは最小6点（daemon の `SET_MIN_DOTS` と一致）。描画中に点数を表示する。
+    検証側は4点未満をローカルで拒否し、旧4〜5点パターンは引き続き検証可能
+  - `~/.config/duo/lock.conf` の `pattern_invisible=1` で描画線とスナップ線を隠す
+    （ドットの色変化のみ残る肩越し対策）
+  - 表示された時に `status` を取得する（従来は `no_pattern` 応答頼みだった）
   - 失敗でシェイク + 回数、ロック中は残り秒
   - 800×600 の DP-1 に収まるレイアウト
 
@@ -61,14 +74,18 @@ flowchart LR
     追加パッケージ不要。実装は `tools/duo-pattern/`（uv + pytest）
   - 状態: `/var/lib/duo/pattern`（0600 root）:
     ```json
-    {"v":1,"hash":"$argon2id$...","fails":0,"locked_until":0}
+    {"v":1,"hash":"$argon2id$...","fails":0,"prev_fails":0,"locked_until":0}
     ```
+    `prev_fails` は成功した検証の直前で確定する連続失敗数（成功で `fails` を
+    そこへ移してリセット）。`status` 応答に含まれる。旧 state ファイルには
+    無くても 0 として扱う
   - API（1接続1リクエスト、JSON line）:
     - `{"op":"verify","pattern":"1-2-3-6-9"}` →
       `{"ok":true}` / `{"ok":false,"remaining":n}` / `{"ok":false,"locked":s}`
     - `{"op":"set","pattern":...}` → パターン未設定時のみ許可（初回）。
+      新規設定は最小6点（`SET_MIN_DOTS`）。既存パターンの検証には最小長を課さない
       既存ありは root CLI (`duo-pattern set`) のみ
-    - `{"op":"status"}` → `{"pattern":true|false,"locked":s}`
+    - `{"op":"status"}` → `{"pattern":true|false,"locked":s,"prev_fails":n}`
   - レート制限は**デーモン側**で強制（ロックUIを再起動しても回避不可）。
     失敗5回で30秒、以降5回ごとに 60/120/300 秒。成功でリセット。`locked_until` 永続化
   - 切断/異常終了しても state は原子的に書く（temp + rename）

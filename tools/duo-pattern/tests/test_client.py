@@ -38,7 +38,7 @@ def test_client_persistent(tmp_path):
                 proc.stdin.flush()
                 line = proc.stdout.readline()
                 assert line, "persistent client exited after first reply"
-                assert json.loads(line) == {"pattern": False, "locked": 0}
+                assert json.loads(line) == {"pattern": False, "locked": 0, "prev_fails": 0}
             assert proc.poll() is None, "persistent client should stay alive"
         finally:
             proc.stdin.close()

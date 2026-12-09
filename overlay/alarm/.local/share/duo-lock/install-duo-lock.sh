@@ -3,8 +3,8 @@
 # enable it, disabling the stock omarchy.lock. Run as the desktop user.
 #
 # Prerequisites: /usr/local/bin/duo-pattern* (duo-patternd/client) installed
-# by the image system overlay, and tools/pattern-view/{Service,PatternView}.qml
-# next to this script.
+# by the image system overlay, and tools/pattern-view/{Service,PatternView}.qml and
+# lockBranch.js next to this script.
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "$0")" && pwd)
@@ -13,8 +13,8 @@ dest="$HOME/.config/omarchy/plugins/duo.lock"
 shell_json="$HOME/.config/omarchy/shell.json"
 
 [ -d "$stock" ] || { echo "missing $stock" >&2; exit 1; }
-[ -f "$here/Service.qml" ] && [ -f "$here/PatternView.qml" ] || {
-  echo "missing Service.qml / PatternView.qml in $here" >&2
+[ -f "$here/Service.qml" ] && [ -f "$here/PatternView.qml" ] && [ -f "$here/lockBranch.js" ] || {
+  echo "missing Service.qml / PatternView.qml / lockBranch.js in $here" >&2
   exit 1
 }
 
@@ -24,6 +24,7 @@ if [ ! -d "$dest" ]; then
 fi
 install -m 644 "$here/Service.qml" "$dest/Service.qml"
 install -m 644 "$here/PatternView.qml" "$dest/PatternView.qml"
+install -m 644 "$here/LockView.qml" "$dest/LockView.qml"
 
 python3 - "$shell_json" <<'PY'
 import json, sys, pathlib

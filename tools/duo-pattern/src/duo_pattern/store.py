@@ -10,16 +10,17 @@ from .sodium import hash_pattern, verify_pattern
 LOCKOUT_STEP = 30
 LOCKOUT_CAP = 300
 FAILS_PER_LOCK = 5
+SET_MIN_DOTS = 6
 
 
 class PatternError(ValueError):
     pass
 
 
-def validate(pattern: str) -> str:
+def validate(pattern: str, min_dots: int = 4) -> str:
     parts = pattern.split("-") if pattern else []
-    if not 4 <= len(parts) <= 9:
-        raise PatternError("pattern needs 4 to 9 dots")
+    if not min_dots <= len(parts) <= 9:
+        raise PatternError(f"pattern needs {min_dots} to 9 dots")
     if any(len(p) != 1 or p not in "123456789" for p in parts):
         raise PatternError("dots are 1..9")
     if len(set(parts)) != len(parts):
@@ -50,17 +51,17 @@ class PatternStore:
         return max(0, math.ceil(remaining))
 
     def set_pattern(self, pattern: str, force: bool = False):
-        pattern = validate(pattern)
+        pattern = validate(pattern, min_dots=SET_MIN_DOTS)
         data = self._load()
         if data is not None and not force:
             raise PatternError("pattern already set")
-        self._save({"v": 1, "hash": hash_pattern(pattern), "fails": 0, "locked_until": 0})
+        self._save({"v": 1, "hash": hash_pattern(pattern), "fails": 0, "prev_fails": 0, "locked_until": 0})
 
     def status(self):
         data = self._load()
         if data is None:
-            return {"pattern": False, "locked": 0}
-        return {"pattern": True, "locked": self._locked(data)}
+            return {"pattern": False, "locked": 0, "prev_fails": 0}
+        return {"pattern": True, "locked": self._locked(data), "prev_fails": int(data.get("prev_fails", 0))}
 
     def verify(self, pattern: str):
         data = self._load()
@@ -70,6 +71,7 @@ class PatternStore:
         if locked:
             return {"ok": False, "locked": locked}
         if verify_pattern(data["hash"], pattern):
+            data["prev_fails"] = int(data.get("fails", 0))
             data["fails"] = 0
             data["locked_until"] = 0
             self._save(data)

@@ -24,7 +24,7 @@ if [ ! -d "$dest" ]; then
 fi
 install -m 644 "$here/Service.qml" "$dest/Service.qml"
 install -m 644 "$here/PatternView.qml" "$dest/PatternView.qml"
-install -m 644 "$here/lockBranch.js" "$dest/lockBranch.js"
+install -m 644 "$here/LockView.qml" "$dest/LockView.qml"
 
 python3 - "$shell_json" <<'PY'
 import json, sys, pathlib
