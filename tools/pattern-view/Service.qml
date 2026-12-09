@@ -280,7 +280,6 @@ Item {
   }
 
   function runWake(delayMs) {
-    console.log("duo.lock: runWake delay=" + delayMs)
     blanked = false
     if (blankProcess.running) blankProcess.running = false
     if (lockRequested && fingerprintPaused && fingerprintResumeTimer.running
@@ -383,7 +382,6 @@ Item {
   }
 
   function runBlank() {
-    console.log("duo.lock: runBlank")
     blanked = true
     pauseFingerprint()
     if (!blankProcess.running) blankProcess.running = true
@@ -547,7 +545,6 @@ Item {
       }
 
       Component.onCompleted: {
-        console.log("duo.lock: surface " + width + "x" + height)
         refreshBottomScreen()
       }
       onScreenChanged: refreshBottomScreen()
