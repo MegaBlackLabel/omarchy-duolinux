@@ -62,10 +62,19 @@ Item {
     return { x: originX + c * step, y: originY + r * step }
   }
 
+  function isAdjacentToLast(index) {
+    if (selected.length === 0) return true
+    var last = selected[selected.length - 1]
+    var dr = Math.abs(Math.floor(index / 3) - Math.floor(last / 3))
+    var dc = Math.abs((index % 3) - (last % 3))
+    return dr <= 1 && dc <= 1
+  }
+
   function nearestDot(x, y) {
     var best = -1
     var bestD = hitRadius
     for (var i = 0; i < 9; i++) {
+      if (!isAdjacentToLast(i)) continue
       var p = dotCenter(i)
       var dx = x - p.x
       var dy = y - p.y
@@ -79,7 +88,7 @@ Item {
     var best = -1
     var bestD = 1e9
     for (var i = 0; i < 9; i++) {
-      if (selected.indexOf(i) !== -1) continue
+      if (selected.indexOf(i) !== -1 || !isAdjacentToLast(i)) continue
       var p = dotCenter(i)
       var dx = x - p.x
       var dy = y - p.y
