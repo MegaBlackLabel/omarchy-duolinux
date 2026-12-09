@@ -10,10 +10,20 @@ Item {
 
   property bool panelVisible: false
 
+  readonly property var targetScreen: {
+    var found = null
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      if (Quickshell.screens[i].name === "DP-1") { found = Quickshell.screens[i]; break }
+    }
+    if (!found && Quickshell.screens.length > 0) found = Quickshell.screens[0]
+    found
+  }
+
   PanelWindow {
     id: panelWindow
     visible: root.panelVisible
     anchors { top: true; bottom: true; left: true; right: true }
+    screen: root.targetScreen
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "duo-settings"
     WlrLayershell.layer: WlrLayer.Overlay

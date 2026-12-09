@@ -209,6 +209,7 @@ Item {
     Row {
       width: parent.width
       Text {
+        id: duoTitle
         textFormat: Text.PlainText
         text: "Duo Settings"
         color: Commons.Color.lock.text
@@ -216,7 +217,7 @@ Item {
         font.pixelSize: Math.round(Style.font.heading * 1.7)
         font.bold: true
       }
-      Item { width: parent.width - 260; height: 1 }
+      Item { width: Math.max(0, parent.width - duoTitle.implicitWidth - 96 - 12); height: 1 }
       Rectangle {
         width: 96
         height: 44
