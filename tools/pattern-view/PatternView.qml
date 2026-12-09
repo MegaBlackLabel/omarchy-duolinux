@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
@@ -52,10 +54,10 @@ Item {
   readonly property real originY: (height - padSize) / 2
   readonly property int dotRadius: Math.round(padSize * 0.045)
   readonly property int hitRadius: Math.round(padSize * 0.18)
-  readonly property color accent: "#cba6f7"
-  readonly property color idleDot: "#585b70"
-  readonly property color errorColor: "#f38ba8"
-  readonly property color okColor: "#a6e3a1"
+  readonly property color accent: Commons.Color.lock.borderActive
+  readonly property color idleDot: Commons.Color.lock.placeholder
+  readonly property color errorColor: Commons.Color.lock.textError
+  readonly property color okColor: Commons.Color.accent
 
   signal verified(bool ok)
 
@@ -423,7 +425,7 @@ Item {
     color: root.statusText === "OK" || root.statusText === "Pattern set"
       ? root.okColor
       : (root.lockedSeconds > 0 || root.statusText.indexOf("Wrong") === 0
-         || root.statusText.indexOf("Mismatch") === 0 ? root.errorColor : "#cdd6f4")
+         || root.statusText.indexOf("Mismatch") === 0 ? root.errorColor : Commons.Color.lock.text)
     font.pixelSize: Math.round(padSize * 0.075)
     font.bold: true
     text: root.statusText

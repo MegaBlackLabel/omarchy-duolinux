@@ -9,6 +9,7 @@ Item {
 
   signal closeRequested()
 
+  property string view: "main"
   property int suspendAfter: 300
   property bool patternInvisible: false
   property int idleLock: 300
@@ -58,7 +59,7 @@ Item {
     onExited: function (exitCode) {
       root.resetArmed = false
       if (exitCode === 0) {
-        root.actionText = "Settings reset. Next lock asks for a new pattern."
+        root.actionText = "Done. Next lock asks for a new pattern."
         root.reloadCfg()
       } else {
         root.actionText = "Factory reset failed (" + exitCode + ")"
@@ -77,92 +78,99 @@ Item {
     onClicked: root.closeRequested()
   }
 
-  component StepperRow: Row {
+  component StepperRow: Column {
+    id: stepperRoot
     property string label: ""
     property int value: 0
     property int step: 60
     property int minValue: 0
     property int maxValue: 3600
     signal changed(int newValue)
-    spacing: 12
+    spacing: 4
 
     Text {
-      width: 290
-      verticalAlignment: Text.AlignVCenter
+      width: 340
       textFormat: Text.PlainText
-      text: parent.label
+      text: stepperRoot.label
       color: Commons.Color.lock.text
       font.family: Style.font.family
       font.pixelSize: Style.font.heading
     }
 
-    Rectangle {
-      width: 48
-      height: 40
-      radius: 10
-      color: Commons.Color.lock.background
-      border.width: 1
-      border.color: "#45475a"
-      Text {
-        anchors.centerIn: parent
-        text: "−"
-        color: Commons.Color.lock.text
-        font.pixelSize: Style.font.heading
-      }
-      MouseArea {
-        anchors.fill: parent
-        onClicked: {
-          var v = Math.max(parent.parent.minValue, parent.parent.value - parent.parent.step)
-          if (v !== parent.parent.value) parent.parent.changed(v)
+    Row {
+      spacing: 10
+
+      Rectangle {
+        width: 48
+        height: 38
+        radius: 10
+        color: Commons.Color.lock.background
+        border.width: 1
+        border.color: Commons.Color.muted
+        Text {
+          anchors.centerIn: parent
+          text: "−"
+          color: Commons.Color.lock.text
+          font.pixelSize: Style.font.heading
+        }
+        MouseArea {
+          anchors.fill: parent
+          onClicked: {
+            var v = Math.max(stepperRoot.minValue, stepperRoot.value - stepperRoot.step)
+            if (v !== stepperRoot.value) stepperRoot.changed(v)
+          }
         }
       }
-    }
 
-    Text {
-      width: 86
-      horizontalAlignment: Text.AlignHCenter
-      verticalAlignment: Text.AlignVCenter
-      textFormat: Text.PlainText
-      text: parent.value + "s"
-      color: Commons.Color.lock.text
-      font.family: Style.font.family
-      font.pixelSize: Style.font.heading
-    }
-
-    Rectangle {
-      width: 48
-      height: 40
-      radius: 10
-      color: Commons.Color.lock.background
-      border.width: 1
-      border.color: "#45475a"
       Text {
-        anchors.centerIn: parent
-        text: "+"
+        width: 80
+        height: 38
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        text: stepperRoot.value + "s"
         color: Commons.Color.lock.text
+        font.family: Style.font.family
         font.pixelSize: Style.font.heading
       }
-      MouseArea {
-        anchors.fill: parent
-        onClicked: {
-          var v = Math.min(parent.parent.maxValue, parent.parent.value + parent.parent.step)
-          if (v !== parent.parent.value) parent.parent.changed(v)
+
+      Rectangle {
+        width: 48
+        height: 38
+        radius: 10
+        color: Commons.Color.lock.background
+        border.width: 1
+        border.color: Commons.Color.muted
+        Text {
+          anchors.centerIn: parent
+          text: "+"
+          color: Commons.Color.lock.text
+          font.pixelSize: Style.font.heading
+        }
+        MouseArea {
+          anchors.fill: parent
+          onClicked: {
+            var v = Math.min(stepperRoot.maxValue, stepperRoot.value + stepperRoot.step)
+            if (v !== stepperRoot.value) stepperRoot.changed(v)
+          }
         }
       }
     }
   }
 
   component ToggleRow: Row {
+    id: toggleRoot
     property string label: ""
     property bool checked: false
     signal toggledByUser(bool nowChecked)
     spacing: 12
 
     Text {
-      width: 290
+      width: 260
+      height: 34
       verticalAlignment: Text.AlignVCenter
       textFormat: Text.PlainText
-      text: parent.label
+      text: toggleRoot.label
       color: Commons.Color.lock.text
       font.family: Style.font.family
       font.pixelSize: Style.font.heading
@@ -172,240 +180,419 @@ Item {
       width: 60
       height: 34
       radius: 17
-      color: parent.checked ? "#cba6f7" : Commons.Color.lock.background
+      color: toggleRoot.checked ? Commons.Color.accent : Commons.Color.lock.background
       border.width: 1
-      border.color: "#45475a"
+      border.color: Commons.Color.muted
 
       Rectangle {
         width: 26
         height: 26
         radius: 13
         y: 4
-        x: parent.parent.checked ? 30 : 4
+        x: toggleRoot.checked ? 30 : 4
         color: Commons.Color.lock.text
       }
 
       MouseArea {
         anchors.fill: parent
-        onClicked: parent.parent.toggledByUser(!parent.parent.checked)
+        onClicked: toggleRoot.toggledByUser(!toggleRoot.checked)
       }
     }
   }
 
-  Flickable {
-    anchors.fill: parent
-    anchors.margins: 16
-    contentWidth: width
-    contentHeight: col.implicitHeight + 32
-    clip: true
+  component SummaryRow: Row {
+    id: summaryRoot
+    property string label: ""
+    property string value: ""
+    spacing: 10
 
-  Column {
-    id: col
-    anchors.horizontalCenter: parent.horizontalCenter
-    y: 16
-    width: 620
-    spacing: 18
-
-    Row {
-      width: parent.width
-      Text {
-        id: duoTitle
-        textFormat: Text.PlainText
-        text: "Duo Settings"
-        color: Commons.Color.lock.text
-        font.family: Style.font.family
-        font.pixelSize: Math.round(Style.font.heading * 1.7)
-        font.bold: true
-      }
-      Item { width: Math.max(0, parent.width - duoTitle.implicitWidth - 96 - 12); height: 1 }
-      Rectangle {
-        width: 96
-        height: 44
-        radius: 10
-        color: Commons.Color.lock.background
-        border.width: 1
-        border.color: "#45475a"
-        Text {
-          anchors.centerIn: parent
-          text: "Close"
-          color: Commons.Color.lock.text
-          font.family: Style.font.family
-          font.pixelSize: Style.font.heading
-        }
-        MouseArea {
-          anchors.fill: parent
-          onClicked: root.closeRequested()
-        }
-      }
+    Text {
+      width: 170
+      textFormat: Text.PlainText
+      text: summaryRoot.label
+      color: Commons.Color.lock.text
+      opacity: 0.8
+      font.family: Style.font.family
+      font.pixelSize: Style.font.heading
     }
 
     Text {
       textFormat: Text.PlainText
-      text: "Lock"
-      color: Commons.Color.lock.placeholder
+      text: summaryRoot.value
+      color: Commons.Color.lock.text
       font.family: Style.font.family
       font.pixelSize: Style.font.heading
       font.bold: true
     }
+  }
 
-    ToggleRow {
-      label: "Hide pattern lines"
-      checked: root.patternInvisible
-      onToggledByUser: function (nowChecked) {
-        root.patternInvisible = nowChecked
-        root.setKey("pattern_invisible", nowChecked ? 1 : 0)
-      }
-    }
-
-    StepperRow {
-      label: "Suspend after blank"
-      value: root.suspendAfter
-      step: 60
-      onChanged: function (v) { root.suspendAfter = v; root.setKey("suspend_after", v) }
-    }
-
-    StepperRow {
-      label: "Idle lock delay"
-      value: root.idleLock
-      step: 60
-      onChanged: function (v) { root.idleLock = v; root.setKey("idle_lock", v) }
-    }
-
-    StepperRow {
-      label: "Idle screensaver delay"
-      value: root.idleScreensaver
-      step: 30
-      onChanged: function (v) { root.idleScreensaver = v; root.setKey("idle_screensaver", v) }
-    }
-
+  Rectangle {
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.topMargin: 16
+    anchors.leftMargin: 16
+    width: 96
+    height: 44
+    radius: 10
+    visible: root.view !== "main"
+    color: Commons.Color.lock.background
+    border.width: 1
+    border.color: Commons.Color.muted
     Text {
-      textFormat: Text.PlainText
-      text: "Unlock pattern"
-      color: Commons.Color.lock.placeholder
-      font.family: Style.font.family
-      font.pixelSize: Style.font.heading
-      font.bold: true
-    }
-
-    Text {
-      textFormat: Text.PlainText
-      text: root.changeStep === 1 ? "1) Draw the current pattern"
-        : (root.changeStep === 2 ? "2) Draw the new pattern (twice)" : "Pattern changed")
+      anchors.centerIn: parent
+      text: "‹ Back"
       color: Commons.Color.lock.text
       font.family: Style.font.family
       font.pixelSize: Style.font.heading
     }
+    MouseArea {
+      anchors.fill: parent
+      onClicked: root.view = "main"
+    }
+  }
 
-    Item {
-      width: 400
-      height: 400
-      anchors.horizontalCenter: parent.horizontalCenter
+  Text {
+    id: duoTitle
+    anchors.top: parent.top
+    anchors.topMargin: 20
+    anchors.horizontalCenter: parent.horizontalCenter
+    textFormat: Text.PlainText
+    text: root.view === "details" ? "Lock Details" : (root.view === "reset" ? "Factory Reset" : "Duo Settings")
+    color: Commons.Color.lock.text
+    font.family: Style.font.family
+    font.pixelSize: Math.round(Style.font.heading * 1.7)
+    font.bold: true
+  }
 
-      PatternView {
-        id: pad
-        anchors.fill: parent
-        inputEnabled: true
+  Rectangle {
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.topMargin: 16
+    anchors.rightMargin: 16
+    width: 96
+    height: 44
+    radius: 10
+    color: Commons.Color.lock.background
+    border.width: 1
+    border.color: Commons.Color.muted
+    Text {
+      anchors.centerIn: parent
+      text: "Close"
+      color: Commons.Color.lock.text
+      font.family: Style.font.family
+      font.pixelSize: Style.font.heading
+    }
+    MouseArea {
+      anchors.fill: parent
+      onClicked: root.closeRequested()
+    }
+  }
 
-        onVerified: function (ok) {
-          if (!ok) return
-          if (root.changeStep === 1) {
-            pad.changeCurrent = pad.lastSubmitted
-            pad.changeMode = true
-            pad.firstPattern = ""
-            pad.statusText = "Draw the new pattern"
-            root.changeStep = 2
-          } else if (root.changeStep === 2) {
-            root.changeStep = 3
+  Column {
+    anchors.top: parent.top
+    anchors.topMargin: 76
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 760
+    spacing: 8
+
+    // ---- Main view: summaries + pattern pad ----
+    Row {
+      width: parent.width
+      spacing: 28
+      visible: root.view === "main"
+
+      Column {
+        width: 300
+        spacing: 12
+
+        Text {
+          textFormat: Text.PlainText
+          text: "Lock"
+          color: Commons.Color.lock.placeholder
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+
+        SummaryRow { label: "Hide lines"; value: root.patternInvisible ? "On" : "Off" }
+        SummaryRow { label: "Suspend after"; value: root.suspendAfter + "s" }
+        SummaryRow { label: "Idle lock"; value: root.idleLock + "s" }
+        SummaryRow { label: "Screensaver"; value: root.idleScreensaver + "s" }
+
+        Rectangle {
+          width: 300
+          height: 46
+          radius: 10
+          color: Commons.Color.lock.background
+          border.width: 1
+          border.color: Commons.Color.muted
+          Text {
+            anchors.centerIn: parent
+            text: "Lock details ›"
+            color: Commons.Color.lock.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.heading
+            font.bold: true
           }
+          MouseArea {
+            anchors.fill: parent
+            onClicked: root.view = "details"
+          }
+        }
+
+        Item { width: 1; height: 12 }
+
+        Rectangle {
+          width: 300
+          height: 46
+          radius: 10
+          color: Commons.Color.lock.background
+          border.width: 1
+          border.color: Commons.Color.lock.borderError
+          Text {
+            anchors.centerIn: parent
+            text: "Factory reset…"
+            color: Commons.Color.lock.textError
+            font.family: Style.font.family
+            font.pixelSize: Style.font.heading
+            font.bold: true
+          }
+          MouseArea {
+            anchors.fill: parent
+            onClicked: {
+              root.resetArmed = false
+              root.view = "reset"
+            }
+          }
+        }
+
+        Text {
+          width: parent.width
+          wrapMode: Text.Wrap
+          visible: text.length > 0
+          textFormat: Text.PlainText
+          text: root.actionText
+          color: Commons.Color.lock.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+        }
+      }
+
+      Column {
+        width: 432
+        spacing: 8
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          textFormat: Text.PlainText
+          text: "Unlock pattern"
+          color: Commons.Color.lock.placeholder
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          textFormat: Text.PlainText
+          text: root.changeStep === 1 ? "1) Draw the current pattern"
+            : (root.changeStep === 2 ? "2) Draw the new pattern (twice)" : "Pattern changed")
+          color: Commons.Color.lock.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+        }
+
+        Item {
+          width: 420
+          height: 380
+          anchors.horizontalCenter: parent.horizontalCenter
+
+          PatternView {
+            id: pad
+            anchors.fill: parent
+            inputEnabled: true
+
+            onVerified: function (ok) {
+              if (!ok) return
+              if (root.changeStep === 1) {
+                pad.changeCurrent = pad.lastSubmitted
+                pad.changeMode = true
+                pad.firstPattern = ""
+                pad.statusText = "Draw the new pattern"
+                root.changeStep = 2
+              } else if (root.changeStep === 2) {
+                root.changeStep = 3
+              }
+            }
+          }
+        }
+
+        Row {
+          anchors.horizontalCenter: parent.horizontalCenter
+          visible: root.changeStep === 3
+          Rectangle {
+            width: 220
+            height: 44
+            radius: 10
+            color: Commons.Color.lock.background
+            border.width: 1
+            border.color: Commons.Color.muted
+            Text {
+              anchors.centerIn: parent
+              text: "Change again"
+              color: Commons.Color.lock.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.heading
+            }
+            MouseArea {
+              anchors.fill: parent
+              onClicked: {
+                pad.changeMode = false
+                pad.resetInput()
+                pad.statusText = "Draw current pattern"
+                root.changeStep = 1
+              }
+            }
+          }
+        }
+
+        Text {
+          anchors.horizontalCenter: parent.horizontalCenter
+          textFormat: Text.PlainText
+          text: "Wrong attempts count."
+          color: Commons.Color.lock.text
+          opacity: 0.7
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
         }
       }
     }
 
-    Row {
-      visible: root.changeStep === 3
-      spacing: 12
+    // ---- Lock details view ----
+    Column {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 460
+      spacing: 14
+      visible: root.view === "details"
+
+      ToggleRow {
+        label: "Hide pattern lines"
+        checked: root.patternInvisible
+        onToggledByUser: function (nowChecked) {
+          root.patternInvisible = nowChecked
+          root.setKey("pattern_invisible", nowChecked ? 1 : 0)
+        }
+      }
+
+      StepperRow {
+        label: "Suspend after blank"
+        value: root.suspendAfter
+        step: 60
+        onChanged: function (v) { root.suspendAfter = v; root.setKey("suspend_after", v) }
+      }
+
+      StepperRow {
+        label: "Idle lock delay"
+        value: root.idleLock
+        step: 60
+        onChanged: function (v) { root.idleLock = v; root.setKey("idle_lock", v) }
+      }
+
+      StepperRow {
+        label: "Idle screensaver delay"
+        value: root.idleScreensaver
+        step: 30
+        onChanged: function (v) { root.idleScreensaver = v; root.setKey("idle_screensaver", v) }
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "Changes save immediately."
+        color: Commons.Color.lock.text
+        opacity: 0.7
+        font.family: Style.font.family
+        font.pixelSize: Style.font.heading
+      }
+    }
+
+    // ---- Factory reset view (separate screen, danger-red button) ----
+    Column {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 520
+      spacing: 14
+      visible: root.view === "reset"
+
+      Text {
+        textFormat: Text.PlainText
+        text: "This deletes the unlock pattern and restores lock settings to defaults. Your files and apps are kept."
+        wrapMode: Text.Wrap
+        width: parent.width
+        color: Commons.Color.lock.text
+        font.family: Style.font.family
+        font.pixelSize: Style.font.heading
+      }
+
       Rectangle {
-        width: 220
-        height: 44
+        width: parent.width
+        height: 104
         radius: 10
         color: Commons.Color.lock.background
-        border.width: 1
-        border.color: "#45475a"
+        border.width: 2
+        border.color: Commons.Color.lock.borderError
         Text {
-          anchors.centerIn: parent
-          text: "Change again"
-          color: Commons.Color.lock.text
+          anchors.fill: parent
+          anchors.margins: 12
+          wrapMode: Text.Wrap
+          verticalAlignment: Text.AlignVCenter
+          textFormat: Text.PlainText
+          text: "Warning: after reset, the next lock will let anyone holding the device set a new pattern. Only reset when you are sure."
+          color: Commons.Color.lock.textError
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+      }
+
+      Rectangle {
+        width: 380
+        height: 52
+        radius: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        color: root.resetArmed ? Commons.Color.lock.borderError : Commons.Color.lock.background
+        border.width: 2
+        border.color: Commons.Color.lock.borderError
+        Text {
+          anchors.centerIn: parent
+          text: root.resetArmed ? "Tap again to confirm reset" : "Reset lock settings & pattern"
+          color: root.resetArmed ? "#ffffff" : Commons.Color.lock.textError
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
         }
         MouseArea {
           anchors.fill: parent
           onClicked: {
-            pad.changeMode = false
-            pad.resetInput()
-            pad.statusText = "Draw current pattern"
-            root.changeStep = 1
+            if (!root.resetArmed) {
+              root.resetArmed = true
+              armTimer.restart()
+            } else {
+              resetProc.running = true
+            }
           }
         }
       }
-    }
 
-    Text {
-      textFormat: Text.PlainText
-      text: "Factory reset"
-      color: Commons.Color.lock.placeholder
-      font.family: Style.font.family
-      font.pixelSize: Style.font.heading
-      font.bold: true
-    }
-
-    Text {
-      width: parent.width
-      wrapMode: Text.Wrap
-      textFormat: Text.PlainText
-      text: "Deletes the unlock pattern and restores lock defaults. Your files are kept. The next lock asks for a new pattern."
-      color: Commons.Color.lock.text
-      opacity: 0.85
-      font.family: Style.font.family
-      font.pixelSize: Style.font.heading
-    }
-
-    Rectangle {
-      width: 340
-      height: 48
-      radius: 10
-      color: root.resetArmed ? Commons.Color.lock.textError : Commons.Color.lock.background
       Text {
-        anchors.centerIn: parent
-        text: root.resetArmed ? "Tap again to confirm reset" : "Reset lock settings & pattern…"
+        width: parent.width
+        wrapMode: Text.Wrap
+        visible: text.length > 0
+        horizontalAlignment: Text.AlignHCenter
+        textFormat: Text.PlainText
+        text: root.actionText
         color: Commons.Color.lock.text
         font.family: Style.font.family
         font.pixelSize: Style.font.heading
-        font.bold: true
-      }
-      MouseArea {
-        anchors.fill: parent
-        onClicked: {
-          if (!root.resetArmed) {
-            root.resetArmed = true
-            armTimer.restart()
-          } else {
-            resetProc.running = true
-          }
-        }
       }
     }
-
-    Text {
-      width: parent.width
-      wrapMode: Text.Wrap
-      visible: text.length > 0
-      textFormat: Text.PlainText
-      text: root.actionText
-      color: Commons.Color.lock.text
-      font.family: Style.font.family
-      font.pixelSize: Style.font.heading
-    }
-  }
   }
 }
