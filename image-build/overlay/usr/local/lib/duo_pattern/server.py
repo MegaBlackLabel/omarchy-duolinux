@@ -49,6 +49,8 @@ class PatternServer(socketserver.ThreadingUnixStreamServer):
             return self.store.verify(str(request.get("pattern", "")))
         if op == "status":
             return self.store.status()
+        if op == "change":
+            return self.store.change(str(request.get("current", "")), str(request.get("pattern", "")))
         if op == "set":
             pattern = str(request.get("pattern", ""))
             force = bool(request.get("force"))

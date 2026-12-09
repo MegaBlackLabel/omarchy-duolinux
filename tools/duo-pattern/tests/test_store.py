@@ -131,3 +131,42 @@ def test_verify_accepts_legacy_short_pattern(tmp_path):
     s = store(tmp_path)
     s._save({"v": 1, "hash": hash_pattern("1-2-3-6"), "fails": 0, "locked_until": 0})
     assert s.verify("1-2-3-6") == {"ok": True}
+
+
+def test_change_replaces_pattern(tmp_path):
+    s = store(tmp_path)
+    s.set_pattern("1-2-3-6-9-8")
+    assert s.change("1-2-3-6-9-8", "9-8-7-4-5-6") == {"ok": True}
+    assert s.verify("1-2-3-6-9-8")["ok"] is False
+    assert s.verify("9-8-7-4-5-6") == {"ok": True}
+
+
+def test_change_wrong_current_counts_toward_lockout(tmp_path):
+    s = store(tmp_path)
+    s.set_pattern("1-2-3-6-9-8")
+    assert s.change("9-8-7-5-4-3", "2-4-6-8-9-7") == {"ok": False, "remaining": 4}
+    assert s.verify("1-2-3-6-9-8") == {"ok": True}
+
+
+def test_change_without_pattern(tmp_path):
+    s = store(tmp_path)
+    assert s.change("1-2-3-6-9-8", "9-8-7-4-5-6") == {"ok": False, "no_pattern": True}
+
+
+def test_change_rejects_short_new_without_counting(tmp_path):
+    s = store(tmp_path)
+    s.set_pattern("1-2-3-6-9-8")
+    r = s.change("1-2-3-6-9-8", "1-2-3-4-5")
+    assert r["ok"] is False and "error" in r
+    assert s.verify("9-8-7-5") == {"ok": False, "remaining": 4}
+    assert s.verify("1-2-3-6-9-8") == {"ok": True}
+
+
+def test_change_blocked_during_lockout(tmp_path):
+    clock = Clock()
+    s = store(tmp_path, clock)
+    s.set_pattern("1-2-3-6-9-8")
+    for _ in range(5):
+        s.verify("9-8-7-5")
+    r = s.change("1-2-3-6-9-8", "9-8-7-4-5-6")
+    assert r["ok"] is False and r["locked"] == 30

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "duo.settings",
+  "name": "Duo Settings",
+  "version": "1.0.0",
+  "author": "omarchy-duolinux",
+  "description": "Duo Lite lock settings, pattern change and settings reset.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

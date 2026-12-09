@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Duo Settings
+Exec=/usr/bin/env OMARCHY_PATH=/usr/share/omarchy /usr/bin/omarchy-shell duo-settings toggle
+Icon=preferences-system
+Terminal=false
+Categories=Settings;

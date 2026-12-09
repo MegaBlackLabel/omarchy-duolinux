@@ -46,3 +46,23 @@ def test_client_persistent(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_cli_change(tmp_path, monkeypatch, capsys):
+    import io
+
+    from duo_pattern import cli
+
+    socket_path = tmp_path / "duo-pattern.sock"
+    store_path = tmp_path / "pattern.json"
+    server = _serve(socket_path, store_path)
+    try:
+        PatternStore(store_path).set_pattern("1-2-3-6-9-8")
+        monkeypatch.setattr(cli, "SOCKET", str(socket_path))
+        monkeypatch.setattr("sys.stdin", io.StringIO("1-2-3-6-9-8\n2-4-6-8-9-7\n"))
+        assert cli.main(["change"]) == 0
+        assert json.loads(capsys.readouterr().out) == {"ok": True}
+        assert PatternStore(store_path).verify("2-4-6-8-9-7") == {"ok": True}
+    finally:
+        server.shutdown()
+        server.server_close()

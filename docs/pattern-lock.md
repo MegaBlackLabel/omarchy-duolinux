@@ -50,6 +50,10 @@ flowchart LR
     `recovery` と `lockReason`（manual/idle）を出す。ロックの抑制自体は
     `duo-lock-at-start` 側のみで、Service のバッジは表示専用
   - 上画面（DSI-1）の `LockView` に時計・日付・バッテリー残量・ロック理由を表示
+  - 設定とパターン変更はロック画面からは行わず、解除後のデスクトップ設定
+    パネル `duo.settings`（service プラグイン、IPC `duo-settings toggle`）から行う。
+    パネルは `duo-lock-config` CLI 経由で `lock.conf` / `shell.json` の idle を
+    編集し、パターン変更は daemon の `change` op（現パターン必須）を呼ぶ
   - `duo.nolock=1` または `/var/lib/duo/debug` は表示専用に検出する（バッジと
     status の `recovery`）。ロックの抑制は `duo-lock-at-start` 側のみで、
     Service 自体は早期 return しない（手動ロックではバッジ付きで画面が出る）
@@ -85,6 +89,9 @@ flowchart LR
     - `{"op":"set","pattern":...}` → パターン未設定時のみ許可（初回）。
       新規設定は最小6点（`SET_MIN_DOTS`）。既存パターンの検証には最小長を課さない
       既存ありは root CLI (`duo-pattern set`) のみ
+    - `{"op":"change","current":...,"pattern":...}` → 現パターン検証後に新パターンを
+      設定。検証失敗は通常のロックアウトカウンタに加算し、ロックアウト中は不可。
+      新パターンの検証は現パターンより先に行い、不正な新パターンはカウンタに触れない
     - `{"op":"status"}` → `{"pattern":true|false,"locked":s,"prev_fails":n}`
   - レート制限は**デーモン側**で強制（ロックUIを再起動しても回避不可）。
     失敗5回で30秒、以降5回ごとに 60/120/300 秒。成功でリセット。`locked_until` 永続化
@@ -166,3 +173,8 @@ flowchart LR
   が `~/.config/duo/lock.conf` の `suspend_after`（秒、既定300、0で無効）を読む。
 - [x] 実機の `Service.qml` を `tools/pattern-view/Service.qml` に固定し、
   `tools/pattern-view/install-duo-lock.sh` で clone を設置/更新できるようにした。
+- [x] **設定パネル + パターン変更 + 設定リセット（段階1）**。`duo.settings` プラグイン
+  （`tools/duo-settings/`）でロック設定の編集と `change` op によるパターン変更を提供。
+  `duo-factory-reset --settings`（`overlay/alarm/.local/bin/`）はパターン削除と
+  `lock.conf` / shell idle の既定化だけを行う（ユーザーデータ保持）。ユーザー削除方式の
+  リセット（`docs/user-provisioning.md` §3.4）は provisioning 実装後に追加する

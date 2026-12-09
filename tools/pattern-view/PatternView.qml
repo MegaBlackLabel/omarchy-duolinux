@@ -19,6 +19,9 @@ Item {
   property string subText: ""
   property bool linesHidden: false
   property bool recoveryMode: false
+  property bool changeMode: false
+  property string changeCurrent: ""
+  property string lastSubmitted: ""
 
   signal wakeRequested()
   signal activity()
@@ -70,7 +73,7 @@ Item {
     pointerX = 0
     pointerY = 0
     firstPattern = ""
-    statusText = setMode ? "Set a new pattern" : "Draw pattern"
+    statusText = changeMode ? "Draw the new pattern" : (setMode ? "Set a new pattern" : "Draw pattern")
     schedulePaint()
   }
 
@@ -155,7 +158,7 @@ Item {
       }
       next.push(i)
       selected = next
-      if (setMode) statusText = selected.length + " dots"
+      if (setMode || changeMode) statusText = selected.length + " dots"
     }
     schedulePaint()
   }
@@ -164,7 +167,7 @@ Item {
     if (!drawing) return
     drawing = false
     schedulePaint()
-    if (setMode && selected.length < 6) {
+    if ((setMode || changeMode) && selected.length < 6) {
       statusText = "Use 6+ dots"
       clearLater.start()
       return
@@ -180,6 +183,23 @@ Item {
 
   function submit(seq) {
     subText = ""
+    lastSubmitted = seq
+    if (changeMode) {
+      if (firstPattern === "") {
+        firstPattern = seq
+        statusText = "Draw it again"
+        clearLater.start()
+        return
+      }
+      if (firstPattern !== seq) {
+        firstPattern = ""
+        statusText = "Mismatch, start over"
+        clearLater.start()
+        return
+      }
+      request({ op: "change", current: changeCurrent, pattern: seq })
+      return
+    }
     if (setMode) {
       if (firstPattern === "") {
         firstPattern = seq
@@ -235,6 +255,23 @@ Item {
       } else {
         statusText = "Set failed"
       }
+    } else if (pendingOp === "change") {
+      if (reply.ok) {
+        changeMode = false
+        firstPattern = ""
+        statusText = "Pattern changed"
+        verified(true)
+      } else if (reply.locked) {
+        lockedSeconds = reply.locked
+        statusText = "Locked " + reply.locked + "s"
+        lockTimer.start()
+      } else if (reply.remaining !== undefined) {
+        statusText = "Wrong current (left " + reply.remaining + ")"
+      } else if (reply.error) {
+          statusText = "Error: " + reply.error
+      } else {
+        statusText = "Error"
+      }
     } else if (pendingOp === "verify") {
       if (reply.ok) {
         statusText = "OK"
@@ -262,8 +299,9 @@ Item {
       selected = []
       drawing = false
       schedulePaint()
-      if (lockedSeconds <= 0 && !setMode) statusText = "Draw pattern"
+      if (lockedSeconds <= 0 && !setMode && !changeMode) statusText = "Draw pattern"
       if (setMode && firstPattern === "") statusText = "Set a new pattern"
+      if (changeMode && firstPattern === "") statusText = "Draw the new pattern"
     }
   }
 

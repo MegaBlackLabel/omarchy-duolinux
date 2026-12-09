@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+import os
+import sys
+
+sys.path.insert(0, "/usr/local/lib")
+
+from duo_pattern.lock_config import main
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -63,6 +63,17 @@ class PatternStore:
             return {"pattern": False, "locked": 0, "prev_fails": 0}
         return {"pattern": True, "locked": self._locked(data), "prev_fails": int(data.get("prev_fails", 0))}
 
+    def _record_failure(self, data):
+        data["fails"] = int(data.get("fails", 0)) + 1
+        if data["fails"] % FAILS_PER_LOCK == 0:
+            step = data["fails"] // FAILS_PER_LOCK
+            lockout = min(LOCKOUT_STEP * 2 ** (step - 1), LOCKOUT_CAP)
+            data["locked_until"] = self.clock() + lockout
+            self._save(data)
+            return {"ok": False, "locked": lockout}
+        self._save(data)
+        return {"ok": False, "remaining": FAILS_PER_LOCK - data["fails"] % FAILS_PER_LOCK}
+
     def verify(self, pattern: str):
         data = self._load()
         if data is None:
@@ -76,12 +87,24 @@ class PatternStore:
             data["locked_until"] = 0
             self._save(data)
             return {"ok": True}
-        data["fails"] = int(data.get("fails", 0)) + 1
-        if data["fails"] % FAILS_PER_LOCK == 0:
-            step = data["fails"] // FAILS_PER_LOCK
-            lockout = min(LOCKOUT_STEP * 2 ** (step - 1), LOCKOUT_CAP)
-            data["locked_until"] = self.clock() + lockout
+        return self._record_failure(data)
+
+    def change(self, current: str, new_pattern: str):
+        data = self._load()
+        if data is None:
+            return {"ok": False, "no_pattern": True}
+        locked = self._locked(data)
+        if locked:
+            return {"ok": False, "locked": locked}
+        try:
+            new_pattern = validate(new_pattern, min_dots=SET_MIN_DOTS)
+        except PatternError as error:
+            return {"ok": False, "error": str(error)}
+        if verify_pattern(data["hash"], current):
+            data["prev_fails"] = int(data.get("fails", 0))
+            data["fails"] = 0
+            data["locked_until"] = 0
+            data["hash"] = hash_pattern(new_pattern)
             self._save(data)
-            return {"ok": False, "locked": lockout}
-        self._save(data)
-        return {"ok": False, "remaining": FAILS_PER_LOCK - data["fails"] % FAILS_PER_LOCK}
+            return {"ok": True}
+        return self._record_failure(data)

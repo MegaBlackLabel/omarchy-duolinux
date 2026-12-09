@@ -1,0 +1,72 @@
+#!/bin/bash
+# duo-factory-reset --settings: reset Duo lock/settings state to defaults.
+# Deletes the unlock pattern (the next lock becomes first-time set mode)
+# and restores lock.conf / shell idle defaults. User data is kept.
+# A full user wipe (--user) is designed in docs/user-provisioning.md §3.4
+# but not implemented yet (it depends on the provisioning flow).
+set -euo pipefail
+
+lock_conf="${DUO_LOCK_CONF:-$HOME/.config/duo/lock.conf}"
+shell_json="${DUO_SHELL_JSON:-$HOME/.config/omarchy/shell.json}"
+pattern_cli="${DUO_PATTERN_CLI:-duo-pattern}"
+sudo_cmd="${DUO_SUDO:-sudo}"
+assume_yes=0
+mode=settings
+
+for arg in "$@"; do
+  case "$arg" in
+    --settings) mode=settings ;;
+    --user)
+      echo "duo-factory-reset: --user (full user wipe) is not implemented yet;" >&2
+      echo "see docs/user-provisioning.md §3.4 (depends on provisioning)." >&2
+      exit 1
+      ;;
+    --yes) assume_yes=1 ;;
+    *) echo "usage: duo-factory-reset [--settings] [--yes]" >&2; exit 2 ;;
+  esac
+done
+
+if [ "$assume_yes" -ne 1 ]; then
+  printf 'Reset unlock pattern and Duo lock settings to defaults? Type "reset" to continue: '
+  read -r answer
+  [ "$answer" = "reset" ] || { echo "aborted" >&2; exit 1; }
+fi
+
+stamp=$(date +%Y%m%d%H%M%S)
+for f in "$lock_conf" "$shell_json"; do
+  [ -f "$f" ] && cp -a "$f" "$f.bak-factory-$stamp"
+done
+
+reply=$("$sudo_cmd" "$pattern_cli" reset) || reply=""
+case "$reply" in
+  *'"ok": true'*) ;;
+  *)
+    echo "pattern reset failed ($reply); nothing changed (backups only)" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p "$(dirname "$lock_conf")"
+cat > "$lock_conf" <<'EOF'
+# duo.lock settings (sourced by duo-power-button)
+# Seconds between display blank and automatic suspend. 0 disables auto-suspend.
+suspend_after=300
+# Shoulder-surfing guard: 1 hides the drawn pattern lines on the lock pad.
+pattern_invisible=0
+EOF
+
+if [ -f "$shell_json" ]; then
+  python3 - "$shell_json" <<'PY'
+import json, sys, pathlib
+p = pathlib.Path(sys.argv[1])
+d = json.loads(p.read_text())
+d["idle"] = {"lock": 300, "screensaver": 150}
+p.write_text(json.dumps(d, indent=2) + "\n")
+PY
+fi
+
+echo "settings reset complete:"
+echo "  - unlock pattern deleted (next lock will ask you to draw a new one)"
+echo "  - $lock_conf restored to defaults"
+echo "  - shell idle lock restored to 300s"
+echo "backups: *.bak-factory-$stamp next to the originals"

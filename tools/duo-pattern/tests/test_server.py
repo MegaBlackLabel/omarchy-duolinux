@@ -61,3 +61,15 @@ def test_root_can_force_set_and_reset(tmp_path):
         assert request(path, {"op": "status"})["pattern"] is False
     finally:
         server.shutdown()
+
+
+def test_change_roundtrip(tmp_path):
+    store = PatternStore(tmp_path / "pattern")
+    store.set_pattern("1-2-3-6-9-8")
+    path, server = serve(tmp_path, store)
+    try:
+        assert request(path, {"op": "change", "current": "9-8-7-5-4-3", "pattern": "2-4-6-8-9-7"}) == {"ok": False, "remaining": 4}
+        assert request(path, {"op": "change", "current": "1-2-3-6-9-8", "pattern": "2-4-6-8-9-7"}) == {"ok": True}
+        assert request(path, {"op": "verify", "pattern": "2-4-6-8-9-7"}) == {"ok": True}
+    finally:
+        server.shutdown()
