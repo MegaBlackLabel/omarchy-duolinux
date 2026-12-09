@@ -6,8 +6,12 @@ _lib = ctypes.CDLL(ctypes.util.find_library("sodium") or "libsodium.so")
 _lib.sodium_init()
 
 STRBYTES = 128
-OPSLIMIT_INTERACTIVE = 2
-MEMLIMIT_INTERACTIVE = 64 * 1024 * 1024
+# Lower than libsodium INTERACTIVE: a pattern has little entropy anyway and
+# the store rate-limits failures, so keep verify snappy on the Duo SoC.
+# crypto_pwhash_str_verify reads the parameters back out of the hash string,
+# so hashes written with the old interactive limits still verify.
+OPSLIMIT_INTERACTIVE = 1
+MEMLIMIT_INTERACTIVE = 16 * 1024 * 1024
 
 _lib.crypto_pwhash_str.argtypes = [
     ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulonglong,

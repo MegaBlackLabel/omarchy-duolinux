@@ -134,8 +134,13 @@ Item {
   function request(payload) {
     pendingOp = payload.op
     busy = payload.op !== "status"
-    client.pendingPayload = JSON.stringify(payload)
-    client.running = true
+    var data = JSON.stringify(payload) + "\n"
+    if (client.running) {
+      client.write(data)
+    } else {
+      client.pendingPayload = data
+      client.running = true
+    }
   }
 
   function handleReply(line) {
@@ -255,6 +260,16 @@ Item {
           else ctx.lineTo(p.x, p.y)
         }
         ctx.stroke()
+        if (root.drawing && root.selected.length > 0) {
+          var last = root.dotCenter(root.selected[root.selected.length - 1])
+          ctx.save()
+          ctx.globalAlpha = 0.45
+          ctx.beginPath()
+          ctx.moveTo(last.x, last.y)
+          ctx.lineTo(root.pointerX, root.pointerY)
+          ctx.stroke()
+          ctx.restore()
+        }
       }
     }
   }
