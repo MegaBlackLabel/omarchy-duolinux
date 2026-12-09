@@ -13,9 +13,9 @@
 - [x] duolinux v0.1.0 を参照に、box 上で Stage B（Arch Linux ARM + duolinux カーネル）イメージをビルドした。スクリプトと system overlay は `image-build/`。成果物（`.img` / `.xz` / `.bmap`）は git に入れず、box の `/workspace/duolite-sd/work/` に sha256 付きで残してある（`image-build/README.md`）
 - [x] USB ガジェット経由の SSH（機器側 `10.55.0.1`、PC 側 `10.55.0.2/24`）。ライブ機は Tailscale（`100.73.141.10`）と LAN Wi-Fi（`192.168.1.231`）でも到達できる
 - [x] 静音ファン DTB の作成・ドキュメント化。2026-12-06 11:26 JST 時点のライブ `/boot` DTB sha256 は静音版 `3180ef29f6ef2e66d60b77b75d774d6f91825e894484842e4d26503e1d8cb0a0`。純正は同ディレクトリの `.dtb.stock`（`c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9`）。ソースは `scripts/quiet-fan/`
-- [ ] 次の SD イメージ再ビルドに、ライブの修正をすべて取り込む（下記「イメージ再ビルド」）
-- [ ] `build-alarm-duolite.sh` の `guard_path` は `/workspace/duolite-sd/` 固定。このリポジトリからビルドするときはガードの見直しが必要
-- [ ] `omarchy-stage2-duolite.sh` は 2026-12-04 時点で「未実行」と注記されている。ライブは既に Omarchy 導入済みなので、古い stage2 をそのまま再実行しない
+- [x] 次の SD イメージ再ビルドに、ライブの修正をすべて取り込む（下記「イメージ再ビルド」、2026-12-10 完了。実機起動テストは残）
+- [x] `build-alarm-duolite.sh` の `guard_path` は `/workspace/duolite-sd/` 固定。このリポジトリからビルドするときはガードの見直しが必要 → 2026-12-10 に `~/duolite-sd/` も許可するよう更新済み
+- [ ] `omarchy-stage2-duolite.sh` は 2026-12-04 時点で「未実行」と注記されている。ライブは既に Omarchy 導入済みなので、古い stage2 をそのまま再実行しない（2026-12-10 に quiet boot テーマ適用の 9b を追加したが、新イメージでの実行は未了）
 
 ## 静音起動（Quiet boot）
 
@@ -75,15 +75,16 @@
 ## イメージ再ビルド
 
 次のカードイメージに折り込む（フラッシュはレビューと明示許可のあと）。詳細は `docs/image-build-todo.md`。
+2026-12-10 に再ビルド完了し、検証用SD（zx01 の `/dev/sdb`）に焼いてオフライン検証済み。ライブSDへの焼き込みと実機起動テスト、Omarchy インストール（stage2）は未実施。
 
-- [ ] 静音ファン DTB をイメージに入れ、純正は `.dtb.stock` として残す（ライブには既に入っている）
-- [ ] omarchy-duodeck、fcitx5 + Mozc、wvkbd からの autostart 切替
-- [ ] カーソル `hide_on_touch` / `hide_on_key_press`、タッチパネル割り当て、`duo-dsi1-menus` / `no_warps`、ピンナーと watchdog
-- [ ] pro-audio 永続化ファイル
-- [ ] 必要パッケージ: `socat`、`xdg-terminal-exec`、`upower`（voxtype は任意）
-- [ ] sshd: Wi-Fi 待受、鍵認証、Tailscale（現行の image overlay は USB `10.55.0.1` のみ）
-- [ ] quiet boot 一式（cmdline、`logo.nologo`、`omarchy-duo`、下画面バックライト消灯、patched `/duo-init`、hold ユニット）
-- [ ] ABL / eMMC はイメージビルドでも触らない
+- [x] 静音ファン DTB をイメージに入れ、純正は `.dtb.stock` として残す（ライブには既に入っている）
+- [x] omarchy-duodeck、fcitx5 + Mozc、wvkbd からの autostart 切替
+- [x] カーソル `hide_on_touch` / `hide_on_key_press`、タッチパネル割り当て、`duo-dsi1-menus` / `no_warps`、ピンナーと watchdog
+- [x] pro-audio 永続化ファイル
+- [x] 必要パッケージ: `socat`、`xdg-terminal-exec`、`upower`（voxtype は任意）
+- [x] sshd: Wi-Fi 待受、鍵認証、Tailscale（現行の image overlay は USB `10.55.0.1` のみ）
+- [x] quiet boot 一式（cmdline、`logo.nologo`、`omarchy-duo`、下画面バックライト消灯、patched `/duo-init`、hold ユニット。テーマ適用は stage2 の 9b で）
+- [x] ABL / eMMC はイメージビルドでも触らない
 - [x] `README.md` の下画面キーボードの記述を、ライブは duodeck である旨に更新した（2026-12-06）
 
 ## 引き継ぎ / ドキュメント

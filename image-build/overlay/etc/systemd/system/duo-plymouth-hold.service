@@ -1,0 +1,17 @@
+[Unit]
+Description=Keep Plymouth splash until Hyprland has the display
+DefaultDependencies=no
+After=plymouth-start.service systemd-user-sessions.service
+# Do not order Before=multi-user.target: getty autologin (and therefore
+# Hyprland) is part of multi-user, and this unit waits for Hyprland.
+Wants=plymouth-start.service
+
+[Service]
+# Type=simple: the target must not wait for the script to finish. A oneshot
+# hold blocked multi-user/graphical until its timeout (45s), so uwsm's 60s
+# wait for graphical.target ran out and Hyprland started only afterwards.
+Type=simple
+ExecStart=/usr/local/sbin/duo-plymouth-hold
+
+[Install]
+WantedBy=multi-user.target

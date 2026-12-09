@@ -1,0 +1,91 @@
+#!/bin/bash
+# Blank or restore the Duo Lite *bottom* panel backlight (DP-1 / panel-bottom).
+# Never touches the top-screen PWM backlight (DSI-1, /sys/class/backlight/backlight).
+set -u
+
+SAVED=/run/duo-bottom-bl.saved
+FLAG=/run/duo-bottom-bl.off
+DEFAULT=200
+TAG=duo-bottom-bl
+
+log() { logger -t "$TAG" -- "$*" 2>/dev/null || true; echo "$(date -Iseconds) $*" >&2; }
+
+find_bl() {
+    local d
+    for d in /sys/class/backlight/*; do
+        [ -e "$d/brightness" ] || continue
+        if [ -e "$d/device/consumer:platform:panel-bottom" ] || \
+           ls "$d/device/consumer:"*panel-bottom* >/dev/null 2>&1 || \
+           grep -q 'wl818s-backlight' "$d/device/uevent" 2>/dev/null; then
+            echo "$d"
+            return 0
+        fi
+    done
+    if [ -e /sys/class/backlight/serial0-0/brightness ]; then
+        echo /sys/class/backlight/serial0-0
+        return 0
+    fi
+    return 1
+}
+
+read_val() {
+    local f="$1"
+    local v
+    v=$(cat "$f" 2>/dev/null) || return 1
+    # brightness files can contain a trailing newline only
+    printf '%s' "$v"
+}
+
+cmd=${1:-}
+bl=$(find_bl) || {
+    log "bottom backlight not found (cmd=$cmd)"
+    exit 0
+}
+
+# Belt: never operate on the top-screen PWM backlight.
+case "$bl" in
+    */backlight/backlight|*/class/backlight/backlight)
+        log "refusing to touch top-screen backlight $bl"
+        exit 1
+        ;;
+esac
+
+cur=$(read_val "$bl/actual_brightness" 2>/dev/null || read_val "$bl/brightness")
+cur=${cur:-0}
+
+case "$cmd" in
+    off)
+        if [ "$cur" -gt 0 ] 2>/dev/null; then
+            printf '%s\n' "$cur" > "$SAVED"
+        elif [ ! -s "$SAVED" ]; then
+            printf '%s\n' "$DEFAULT" > "$SAVED"
+        fi
+        printf '0\n' > "$bl/brightness"
+        touch "$FLAG"
+        new=$(read_val "$bl/actual_brightness" 2>/dev/null || echo '?')
+        log "off $bl cur=$cur saved=$(cat "$SAVED" 2>/dev/null) actual=$new"
+        ;;
+    on)
+        # Do not un-blank while the splash is still on the displays, unless
+        # forced (e.g. last-resort timer after a hold failure).
+        if [ "${2:-}" != "force" ] && [ -e /run/plymouth/pid ]; then
+            log "on  deferred: plymouth still running (was=$cur)"
+            exit 0
+        fi
+        target=$DEFAULT
+        if [ -s "$SAVED" ]; then
+            target=$(cat "$SAVED")
+        fi
+        printf '%s\n' "$target" > "$bl/brightness"
+        rm -f "$FLAG"
+        new=$(read_val "$bl/actual_brightness" 2>/dev/null || echo '?')
+        log "on  $bl was=$cur target=$target actual=$new"
+        ;;
+    status)
+        echo "bl=$bl actual=$cur saved=$(cat "$SAVED" 2>/dev/null || echo none) flag=$( [ -e "$FLAG" ] && echo off || echo on )"
+        ;;
+    *)
+        echo "usage: $0 off|on|status" >&2
+        exit 2
+        ;;
+esac

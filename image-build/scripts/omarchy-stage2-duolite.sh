@@ -289,6 +289,18 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 9b. Quiet boot finalize (Plymouth omarchy-duo theme)
+# ---------------------------------------------------------------------------
+# The omarchy-duo theme is derived from the stock Omarchy Plymouth theme,
+# so it can only be created after Omarchy itself is installed (step 6).
+# The hold service, masks and bottom-blank units ship in the Stage B image.
+if [ -x /usr/local/share/duo-quiet-boot/install-omarchy-duo-theme.sh ]; then
+  run /usr/local/share/duo-quiet-boot/install-omarchy-duo-theme.sh apply
+else
+  echo "WARN: omarchy-duo theme installer not found; quiet boot theme deferred"
+fi
+
+# ---------------------------------------------------------------------------
 # 10. Summary
 # ---------------------------------------------------------------------------
 echo

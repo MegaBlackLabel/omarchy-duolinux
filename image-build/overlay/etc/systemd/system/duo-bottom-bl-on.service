@@ -1,0 +1,13 @@
+[Unit]
+Description=Restore Duo Lite bottom-screen backlight after the splash
+# After the hold script (which also restores). If hold fails or is skipped,
+# this unit still runs. Idempotent.
+After=duo-plymouth-hold.service systemd-user-sessions.service
+DefaultDependencies=yes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/duo-bottom-bl on
+
+[Install]
+WantedBy=multi-user.target

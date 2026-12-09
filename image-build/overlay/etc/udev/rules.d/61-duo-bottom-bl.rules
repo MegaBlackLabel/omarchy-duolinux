@@ -1,0 +1,5 @@
+# Blank the bottom panel (DP-1 / panel-bottom) as soon as its backlight appears,
+# so the Plymouth logo is not visible there. The top-screen PWM backlight is
+# not matched. Restore is done by duo-plymouth-hold and duo-bottom-bl-on.service.
+# ACTION=="add" only: do not react to our own later brightness restore.
+SUBSYSTEM=="backlight", ACTION=="add", KERNEL=="serial0-0", RUN+="/usr/local/sbin/duo-bottom-bl off"

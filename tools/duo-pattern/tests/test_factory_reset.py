@@ -45,7 +45,7 @@ def test_settings_reset_restores_defaults(tmp_path):
     assert "suspend_after=300" in lock_conf.read_text()
     assert "pattern_invisible=0" in lock_conf.read_text()
     data = json.loads(shell_json.read_text())
-    assert data["idle"] == {"lock": 300, "screensaver": 150}
+    assert data["idle"] == {"lock": 0, "screensaver": 0}
     assert data["other"] == 1
     backups = list(tmp_path.glob("*.bak-factory-*"))
     assert len(backups) == 2

@@ -116,6 +116,9 @@
   "plugins": [
     {
       "id": "duo.lock"
+    },
+    {
+      "id": "duo.settings"
     }
   ],
   "version": 1,

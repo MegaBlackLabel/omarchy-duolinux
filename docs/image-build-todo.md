@@ -5,19 +5,21 @@ into `build-alarm-duolite.sh` / the image overlay the next time the card
 image is rebuilt. Do not flash or rewrite a card until that rebuild is
 reviewed.
 
-- [ ] Quiet fan DTB (already documented in the README). Keep the stock DTB
-  as `.dtb.stock`.
-- [ ] omarchy-duodeck on the bottom screen, fcitx5 + Mozc, and the
-  autostart switch away from wvkbd.
-- [ ] Cursor flicker workaround (`cursor:hide_on_touch` vs Omarchy bar
-  glassy toggle reload).
+- [x] Quiet fan DTB (already documented in the README). Keep the stock DTB
+  as `.dtb.stock`. (Folded in 2026-12-10; hashes verified on the built image.)
+- [x] omarchy-duodeck on the bottom screen, fcitx5 + Mozc, and the
+  autostart switch away from wvkbd. (Live duodeck binary folded in.)
+- [x] Cursor flicker workaround (`cursor:hide_on_touch` vs Omarchy bar
+  glassy toggle reload). (`input.lua` in the user overlay.)
 - [ ] Pad: two-finger tap = right click; two ways to drag; three-finger
   swipe = scroll. Real drag-and-drop in a file manager / browser still
   needs a visual check.
-- [ ] Packages already needed on the live system: `socat`,
+- [x] Packages already needed on the live system: `socat`,
   `xdg-terminal-exec`, `upower`. Dictation (voxtype) is optional / AUR.
-- [ ] sshd: listen on Wi-Fi, key-only auth; Tailscale.
-- [ ] **Quiet boot (see `docs/quiet-boot.md`):**
+- [x] sshd: listen on Wi-Fi, key-only auth; Tailscale.
+- [x] **Quiet boot (see `docs/quiet-boot.md`):** (cmdline/`duo-init`/hold units
+  folded into the Stage B build 2026-12-10; the `omarchy-duo` theme itself is
+  created by stage2 step 9b after Omarchy is installed.)
   - Default BLS + extlinux cmdline: add
     `quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0`.
     Keep a verbose entry without those flags.
@@ -33,7 +35,7 @@ reviewed.
     Plymouth quit (otherwise the splash hold deadlocks Hyprland).
 - [ ] Do not touch ABL or the eMMC in the image build.
 
-- [ ] **Quiet boot, rounds 2–4 (see `docs/quiet-boot.md`):**
+- [x] **Quiet boot, rounds 2–4 (see `docs/quiet-boot.md`):**
   - Add `logo.nologo` after `quiet splash` in the default BLS and extlinux
     entries (leave the verbose entry alone).
   - Install the `omarchy-duo` Plymouth theme from
@@ -46,7 +48,9 @@ reviewed.
     units plus the 75s timer. Patch `duo-plymouth-hold` so it restores the
     backlight after `plymouth quit` and on EXIT/TERM. Never write the top
     screen's PWM backlight.
-- [ ] **User-side overlay (see `docs/live-user-config.md` and `overlay/alarm/`):**
+- [x] **User-side overlay (see `docs/live-user-config.md` and `overlay/alarm/`):**
+  (Copied into the image with duodeck/duopad binaries 2026-12-10, except the
+  two post-Omarchy steps noted below.)
   - omarchy-duodeck autostart (`duo-duodeck.sh`), `duodeck.service`,
     `duodeck-watchdog` timer/service, `duo-pin-dsi1` service/script.
     Enable `duo-pin-dsi1.service` only. Do not enable `duodeck.service` or
@@ -68,3 +72,20 @@ reviewed.
 - [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks duodeck and blinks the deck.
 - Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`.
 - Lock screen: pattern pad on DP-1 (`duo.lock` clone + `tools/pattern-view`), password on DSI-1. `"idle": {"lock": 0, "screensaver": 0}`; startup lock via `duo-lock-at-start`; `omarchy-sleep-lock.service` enabled for resume-from-suspend. Power button `duo-power-button`: first press blanks and arms a 5-minute suspend (`duo-blank-suspend.timer`), second press wakes; suspend resume shows the lock. TODO: make the suspend delay a setting.
+
+Post-stage2 steps (run on the booted new image, not part of the Stage B build):
+- `scripts/omarchy/bar-touch-drag-threshold.sh`, then `omarchy-restart-shell`.
+- `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`.
+- `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay).
+- Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
+
+Upstream candidates not folded in (checked 2026-12-10): testyfishy/duolinux has
+moved 70 commits past v0.1.0 (Mesa a610 26.3.1 stack, kernel 7.2.11-nf-va48,
+GPU unlock patches). No newer SD image is published, the DTB did not change
+upstream (the quiet-fan DTB stays valid), and the kernel change needs a full
+kernel rebuild, so all three are deferred to a separate follow-up.
+
+2026-12-10 rebuild: `alarm-duolite-sd.img` (sha256
+`2727ee910a12aeb7d5d3d8f12ae492adb131851d41c53316c9ead9e5de792d44`) built on zx01
+under `~/duolite-sd/work/`, flashed to the test SD card only and verified
+offline. Booting it and running stage2 are still pending.

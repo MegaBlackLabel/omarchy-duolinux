@@ -11,10 +11,13 @@ set -euo pipefail
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # ---------------------------------------------------------------- inputs ---
-WORK="${WORK:-/workspace/duolite-sd/work}"
-ALARM_TGZ="${ALARM_TGZ:-/workspace/duolite-sd/downloads/ArchLinuxARM-aarch64-latest.tar.gz}"
-DUO_IMG="${DUO_IMG:-/workspace/duolite-sd/downloads/duolinux-v0.1.0-duol-sd.img}"
-OVERLAY="${OVERLAY:-/workspace/duolite-sd/overlay}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+WORK="${WORK:-$HOME/duolite-sd/work}"
+ALARM_TGZ="${ALARM_TGZ:-$HOME/duolite-sd/downloads/ArchLinuxARM-aarch64-latest.tar.gz}"
+DUO_IMG="${DUO_IMG:-$HOME/duolite-sd/downloads/duolinux-v0.1.0-duol-sd.img}"
+OVERLAY="${OVERLAY:-$SCRIPT_DIR/../overlay}"
+USER_OVERLAY="${USER_OVERLAY:-$REPO_DIR/overlay/alarm}"
 OUT_IMG="${OUT_IMG:-$WORK/alarm-duolite-sd.img}"
 IMG_SIZE_MIB="${IMG_SIZE_MIB:-8192}"
 MIRROR_BUILD="${MIRROR_BUILD:-https://fl.us.mirror.archlinuxarm.org/\$arch/\$repo}"
@@ -34,7 +37,8 @@ trap cleanup EXIT
 exec > >(tee -a "$WORK/build.log") 2>&1
 
 # ------------------------------------------------------------- guard_path ---
-# Refuse any target path that is not under /workspace/duolite-sd/ or that looks
+# Refuse any target path that is not under the duolite-sd workspace
+# (/workspace/duolite-sd/ on the old box, ~/duolite-sd/ here) or that looks
 # like a raw block device.  Every losetup must be preceded by a guard_path call.
 guard_path() {
     local p="${1:-}"
@@ -46,7 +50,7 @@ guard_path() {
             log "guard_path: raw block device disallowed: $p"; exit 1 ;;
     esac
     case "$p" in
-        /workspace/duolite-sd/*) : ;;
+        /workspace/duolite-sd/*|/home/*/duolite-sd/*) : ;;
         *) log "guard_path: outside allowed root: $p"; exit 1 ;;
     esac
 }
@@ -63,7 +67,7 @@ safe_losetup() {   # usage: safe_losetup FILE [losetup opts...]  -> prints /dev/
     [[ "$l" == /dev/loop[0-9]* ]] || { log "safe_losetup: unexpected device $l"; exit 1; }
     back="$(sudo losetup -n -O BACK-FILE "$l" | sed 's/ *$//')"
     case "$back" in
-        /workspace/duolite-sd/*) : ;;
+        /workspace/duolite-sd/*|/home/*/duolite-sd/*) : ;;
         *) log "safe_losetup: $l backed by $back (outside workspace)"; exit 1 ;;
     esac
     echo "$l"
@@ -262,8 +266,17 @@ make_boot_fat() {
     mcopy -o -i "$boot" "$WORK/ref-boot/initrd.img" ::/initrd.img
 
     local dtb_src="$WORK/ref-boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb"
+    local quiet_dtb="$REPO_DIR/scripts/quiet-fan/artifacts/sm6125-retroid-pocket-duo-lite-quiet.dtb"
     if [[ -f "$dtb_src" ]]; then
-        mcopy -o -i "$boot" "$dtb_src" "::/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb"
+        mcopy -o -i "$boot" "$dtb_src" "::/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock"
+        if [[ -f "$quiet_dtb" ]]; then
+            log "make_boot_fat: installing quiet-fan DTB (stock kept as .dtb.stock)"
+            sha256sum "$quiet_dtb"
+            mcopy -o -i "$boot" "$quiet_dtb" "::/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb"
+        else
+            log "make_boot_fat: WARNING quiet DTB missing: $quiet_dtb (stock installed as main DTB)"
+            mcopy -o -i "$boot" "$dtb_src" "::/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb"
+        fi
     else
         log "make_boot_fat: WARNING dtb missing: $dtb_src"
     fi
@@ -271,8 +284,10 @@ make_boot_fat() {
     # already installed and those scripts must not be run by accident.
 
     # Common kernel cmdline; verbose variant bumps loglevel and enables debug.
-    local base_opts='console=tty0 root=LABEL=STORAGE rw rootwait loglevel=4 panic=30 video=efifb:off gpt clk_ignore_unused rdinit=/duo-init boot=LABEL=ROCKNIX disk=LABEL=STORAGE allow_mismatched_32bit_el0 systemd.show_status=1 drm.edid_firmware=DP-1:edid/bottom-screen.bin'
-    local verbose_opts="${base_opts/loglevel=4/loglevel=7} ignore_loglevel systemd.log_level=debug systemd.log_target=console"
+    local base_opts='console=tty0 root=LABEL=STORAGE rw rootwait panic=30 video=efifb:off gpt clk_ignore_unused rdinit=/duo-init boot=LABEL=ROCKNIX disk=LABEL=STORAGE allow_mismatched_32bit_el0 drm.edid_firmware=DP-1:edid/bottom-screen.bin'
+    local quiet_opts='quiet splash logo.nologo loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0'
+    local default_opts="$base_opts $quiet_opts"
+    local verbose_opts="$base_opts loglevel=7 systemd.show_status=1 ignore_loglevel systemd.log_level=debug systemd.log_target=console"
 
     # Compose all text files in a temp dir (LF endings enforced below).
     local tmpd; tmpd="$(mktemp -d)"
@@ -284,7 +299,7 @@ title      Arch Linux ARM (Duo Lite, duolinux 7.2.11-nf kernel)
 linux      /KERNEL
 initrd     /initrd.img
 devicetree /dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
-options    $base_opts
+options    $default_opts
 EOF
 
     cat > "$tmpd/alarm-duolite-verbose.conf" <<EOF
@@ -302,7 +317,7 @@ LABEL alarm
   LINUX /KERNEL
   FDT /dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
   INITRD /initrd.img
-  APPEND $base_opts
+  APPEND $default_opts
 EOF
 
     cat > "$tmpd/README-DUOLITE.txt" <<'EOF'
@@ -498,6 +513,33 @@ build_rootfs() {
         done
     fi
 
+    log "Copying user overlay tree from $USER_OVERLAY"
+    if [ -d "$USER_OVERLAY" ]; then
+        sudo mkdir -p "$ROOT/home/alarm"
+        sudo cp -a --no-preserve=ownership "$USER_OVERLAY/." "$ROOT/home/alarm/"
+        alarm_uid=$(awk -F: '$1=="alarm"{print $3}' "$ROOT/etc/passwd")
+        alarm_gid=$(awk -F: '$1=="alarm"{print $4}' "$ROOT/etc/passwd")
+        sudo chown -R "${alarm_uid:-1000}:${alarm_gid:-1000}" "$ROOT/home/alarm"
+    else
+        log "WARN: user overlay dir $USER_OVERLAY not found"
+    fi
+
+    log "Installing duodeck/duopad binaries from $WORK (build or copy from live device first)"
+    for b in duodeck duopad; do
+        if [ -f "$WORK/$b" ]; then
+            sudo install -m 0755 "$WORK/$b" "$ROOT/home/alarm/.local/bin/$b"
+            sudo chown "${alarm_uid:-1000}:${alarm_gid:-1000}" "$ROOT/home/alarm/.local/bin/$b"
+        else
+            log "WARN: $WORK/$b missing; bottom-screen keyboard/pad will not work until installed"
+        fi
+    done
+
+    log "Enabling selected user units (pin-dsi1, alsa-route)"
+    sudo mkdir -p "$ROOT/home/alarm/.config/systemd/user/default.target.wants"
+    for u in duo-pin-dsi1.service duo-alsa-route.service; do
+        sudo ln -sf "../$u" "$ROOT/home/alarm/.config/systemd/user/default.target.wants/$u"
+    done
+
     log "Running chroot provisioning"
     sudo arch-chroot "$ROOT" /bin/bash -s <<'CHROOT'
 set -euxo pipefail
@@ -525,7 +567,9 @@ pacman -S --noconfirm --needed --disable-sandbox \
     cloud-guest-utils e2fsprogs dosfstools exfatprogs parted gptfdisk \
     usbutils htop vim nano less git wget curl rsync man-db bash-completion \
     zram-generator alsa-utils alsa-ucm-conf pipewire wireplumber pipewire-pulse \
-    brightnessctl xz zstd libgudev
+    brightnessctl xz zstd libgudev \
+    socat xdg-terminal-exec upower plymouth tailscale \
+    fcitx5 fcitx5-mozc
 
 # Locale / TZ / hostname
 sed -i 's/^#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
@@ -566,9 +610,10 @@ depmod -a 7.2.11-nf
 test -s /usr/lib/modules/7.2.11-nf/modules.dep
 
 # Enable services (symlinks only; systemd need not be PID1)
-systemctl enable NetworkManager sshd bluetooth systemd-timesyncd \
-    qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget \
-    duo-firstboot duo-bottom-detect duo-diag
+systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
+    qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget duo-pattern \
+    duo-firstboot duo-bottom-detect duo-diag duo-plymouth-hold duo-bottom-bl-on.timer
+systemctl mask plymouth-quit.service plymouth-quit-wait.service 2>/dev/null || true
 systemctl disable systemd-networkd systemd-networkd.socket 2>/dev/null || true
 systemctl mask systemd-networkd-wait-online 2>/dev/null || true
 

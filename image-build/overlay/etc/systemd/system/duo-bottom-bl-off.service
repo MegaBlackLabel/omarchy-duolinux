@@ -1,0 +1,13 @@
+[Unit]
+Description=Blank Duo Lite bottom-screen backlight during Plymouth splash
+DefaultDependencies=no
+Before=plymouth-start.service
+After=systemd-udevd.service systemd-udev-trigger.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/duo-bottom-bl off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=plymouth-start.service

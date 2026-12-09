@@ -60,7 +60,7 @@ if [ -f "$shell_json" ]; then
 import json, sys, pathlib
 p = pathlib.Path(sys.argv[1])
 d = json.loads(p.read_text())
-d["idle"] = {"lock": 300, "screensaver": 150}
+d["idle"] = {"lock": 0, "screensaver": 0}
 p.write_text(json.dumps(d, indent=2) + "\n")
 PY
 fi
@@ -68,5 +68,5 @@ fi
 echo "settings reset complete:"
 echo "  - unlock pattern deleted (next lock will ask you to draw a new one)"
 echo "  - $lock_conf restored to defaults"
-echo "  - shell idle lock restored to 300s"
+echo "  - shell idle restored to defaults"
 echo "backups: *.bak-factory-$stamp next to the originals"
