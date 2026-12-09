@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell.Io
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -24,9 +25,52 @@ Item {
   property bool recoveryMode: false
   property var now: new Date()
   property int batteryLevel: -1
+  property string clockFormat: "dddd HH:mm"
+  property string clockFormatAlt: "d MMMM 'W'ww yyyy"
   property string passwordText: ""
   property bool syncingPasswordText: false
   property bool viewReady: false
+
+  function findClockEntry(node) {
+    if (!node || typeof node !== "object") return null
+    if (node.id === "omarchy.clock") return node
+    if (Array.isArray(node)) {
+      for (var i = 0; i < node.length; i++) {
+        var hit = findClockEntry(node[i])
+        if (hit) return hit
+      }
+    } else {
+      for (var key in node) {
+        var hit2 = findClockEntry(node[key])
+        if (hit2) return hit2
+      }
+    }
+    return null
+  }
+
+  function applyBarClock() {
+    try {
+      var entry = findClockEntry(JSON.parse(shellClockView.text()))
+      if (entry) {
+        if (entry.format) clockFormat = entry.format
+        if (entry.formatAlt) clockFormatAlt = entry.formatAlt
+      }
+    } catch (e) {}
+  }
+
+  // Mirrors the bar clock widget (plugins/panels/clock): substitute the
+  // ISO week for ww, localize its digits, then format in the Omarchy
+  // language locale rather than the system locale.
+  function formatClock(date, format) {
+    var utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+    var weekday = utc.getUTCDay() || 7
+    utc.setUTCDate(utc.getUTCDate() + 4 - weekday)
+    var yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1))
+    var weekNum = Math.ceil(((utc.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+    var week = (weekNum < 10 ? "0" : "") + weekNum
+    week = week.split("").map(function (digit) { return Commons.I18n.formatNumber(digit) }).join("")
+    return date.toLocaleString(Qt.locale(Commons.I18n.formatLocale), format.replace(/ww/g, week))
+  }
 
   readonly property string placeholderText: Commons.I18n.t("lock.enterPassword")
   readonly property int fieldWidth: 381
@@ -319,6 +363,15 @@ Item {
       onLoadFailed: root.batteryLevel = -1
     }
 
+    FileView {
+      id: shellClockView
+      path: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
+      watchChanges: true
+      printErrors: false
+      onLoaded: root.applyBarClock()
+      onFileChanged: reload()
+    }
+
     Timer {
       interval: 30000
       repeat: true
@@ -335,7 +388,7 @@ Item {
       Text {
         anchors.horizontalCenter: parent.horizontalCenter
         textFormat: Text.PlainText
-        text: Qt.formatDateTime(root.now, "hh:mm")
+        text: root.formatClock(root.now, root.clockFormat)
         color: Commons.Color.lock.text
         font.family: Style.font.family
         font.pixelSize: Math.round(Style.font.heading * 2.4)
@@ -346,7 +399,7 @@ Item {
       Text {
         anchors.horizontalCenter: parent.horizontalCenter
         textFormat: Text.PlainText
-        text: Qt.formatDateTime(root.now, "ddd MMM d")
+        text: root.formatClock(root.now, root.clockFormatAlt)
         color: Commons.Color.lock.text
         opacity: 0.8
         font.family: Style.font.family
