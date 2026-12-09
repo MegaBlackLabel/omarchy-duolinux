@@ -520,7 +520,8 @@ fi
 pacman -Syu --noconfirm --disable-sandbox
 
 pacman -S --noconfirm --needed --disable-sandbox \
-    networkmanager openssh sudo iw wireless-regdb bluez bluez-utils \
+    networkmanager openssh sudo iw wireless-regdb bluez bluez-utils bluez-tools \
+    python-gobject \
     cloud-guest-utils e2fsprogs dosfstools exfatprogs parted gptfdisk \
     usbutils htop vim nano less git wget curl rsync man-db bash-completion \
     zram-generator alsa-utils alsa-ucm-conf pipewire wireplumber pipewire-pulse \

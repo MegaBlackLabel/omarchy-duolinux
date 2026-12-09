@@ -63,6 +63,7 @@ reviewed.
   - Ship `duopad.service` + `~/.local/bin/duopad` (gamepad -> Omarchy Pocket chords; HOME = SUPER).
   - Ship `duo-brightness-link.service` + `/usr/local/bin/duo-brightness-link` (top/bottom backlight percentages linked; the bottom is `serial0-0`).
   - Run `scripts/omarchy/bar-touch-drag-threshold.sh` (omarchy bar drag threshold 4px -> Qt startDragDistance) and `omarchy-restart-shell`; re-run after omarchy upgrades (issue #20310, fix PR #20316).
+- [x] Packages: `python-gobject` (idle plugin screensaver helper) and `bluez-tools` (`bt-agent`) are in the build package list.
 - [ ] 16px text: ship `overlay/alarm/.config/omarchy/shell.toml` (`[font] base-size = 16`) and run `omarchy-display-text-size 16` once in the image (shell + GTK + terminals).
 - [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks duodeck and blinks the deck.
 - Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`.
