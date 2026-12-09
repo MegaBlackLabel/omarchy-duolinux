@@ -104,6 +104,28 @@ Item {
     var i = nearestDot(x, y)
     if (i >= 0 && selected.indexOf(i) === -1) {
       var next = selected.slice()
+      if (next.length > 0) {
+        var from = dotCenter(next[next.length - 1])
+        var to = dotCenter(i)
+        var dx = to.x - from.x
+        var dy = to.y - from.y
+        var len2 = dx * dx + dy * dy
+        var mids = []
+        for (var k = 0; k < 9; k++) {
+          if (k === i || selected.indexOf(k) !== -1) continue
+          var c = dotCenter(k)
+          var t = ((c.x - from.x) * dx + (c.y - from.y) * dy) / len2
+          if (t <= 0 || t >= 1) continue
+          var projX = from.x + dx * t
+          var projY = from.y + dy * t
+          var dist = Math.sqrt((c.x - projX) * (c.x - projX) + (c.y - projY) * (c.y - projY))
+          if (dist < step * 0.5) mids.push({ k: k, t: t })
+        }
+        mids.sort(function(a, b) { return a.t - b.t })
+        for (var m = 0; m < mids.length; m++) {
+          if (next.indexOf(mids[m].k) === -1) next.push(mids[m].k)
+        }
+      }
       next.push(i)
       selected = next
     }
