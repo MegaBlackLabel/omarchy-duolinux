@@ -11,6 +11,7 @@ Item {
   property bool busy: false
   property int lockedSeconds: 0
   property var selected: []
+  property var trail: []
   property real pointerX: 0
   property real pointerY: 0
   property bool drawing: false
@@ -49,6 +50,7 @@ Item {
   function resetInput() {
     selected = []
     drawing = false
+    trail = []
     pointerX = 0
     pointerY = 0
     firstPattern = ""
@@ -79,6 +81,7 @@ Item {
     if (lockedSeconds > 0 || busy) return
     drawing = true
     selected = []
+    trail = []
     pointerX = x
     pointerY = y
     addPoint(x, y)
@@ -87,11 +90,16 @@ Item {
   function addPoint(x, y) {
     pointerX = x
     pointerY = y
+    var trailNext = trail.slice()
+    trailNext.push({ x: x, y: y })
+    if (trailNext.length > 14) trailNext = trailNext.slice(trailNext.length - 14)
+    trail = trailNext
     var i = nearestDot(x, y)
     if (i >= 0 && selected.indexOf(i) === -1) {
       var next = selected.slice()
       next.push(i)
       selected = next
+      trail = []
       schedulePaint()
     } else {
       schedulePaint()
@@ -134,8 +142,13 @@ Item {
   function request(payload) {
     pendingOp = payload.op
     busy = payload.op !== "status"
-    client.pendingPayload = JSON.stringify(payload)
-    client.running = true
+    var data = JSON.stringify(payload) + "\n"
+    if (client.running) {
+      client.write(data)
+    } else {
+      client.pendingPayload = data
+      client.running = true
+    }
   }
 
   function handleReply(line) {
@@ -186,6 +199,7 @@ Item {
     onTriggered: {
       selected = []
       drawing = false
+      trail = []
       schedulePaint()
       if (lockedSeconds <= 0 && !setMode) statusText = "Draw pattern"
       if (setMode && firstPattern === "") statusText = "Set a new pattern"
@@ -255,6 +269,17 @@ Item {
           else ctx.lineTo(p.x, p.y)
         }
         ctx.stroke()
+        if (root.drawing && root.selected.length > 0) {
+          var last = root.dotCenter(root.selected[root.selected.length - 1])
+          ctx.save()
+          ctx.globalAlpha = 0.45
+          ctx.beginPath()
+          ctx.moveTo(last.x, last.y)
+          for (var j = 0; j < root.trail.length; j++) ctx.lineTo(root.trail[j].x, root.trail[j].y)
+          ctx.lineTo(root.pointerX, root.pointerY)
+          ctx.stroke()
+          ctx.restore()
+        }
       }
     }
   }
