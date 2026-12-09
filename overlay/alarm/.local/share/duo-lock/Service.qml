@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import "FingerprintModel.js" as FingerprintModel
+import "lockBranch.js" as LockBranch
 
 Item {
   id: root
@@ -538,7 +539,20 @@ Item {
 
     WlSessionLockSurface {
       id: lockSurface
-      Component.onCompleted: console.log("duo.lock: surface " + width + "x" + height)
+      property bool bottomScreen: false
+
+      function refreshBottomScreen() {
+        var name = screen ? screen.name : ""
+        bottomScreen = LockBranch.isBottomScreen(name, width, height)
+      }
+
+      Component.onCompleted: {
+        console.log("duo.lock: surface " + width + "x" + height)
+        refreshBottomScreen()
+      }
+      onScreenChanged: refreshBottomScreen()
+      onWidthChanged: refreshBottomScreen()
+      onHeightChanged: refreshBottomScreen()
       // Right-to-left languages read this window mirrored.
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.enabled"; value: Commons.I18n.rightToLeft }
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.childrenInherit"; value: true }
@@ -548,7 +562,7 @@ Item {
       LockView {
         id: lockView
         anchors.fill: parent
-        visible: !(width === 800 && height === 600)
+        visible: !lockSurface.bottomScreen
         readonly property var wallpaperRequest: root.lockWallpaperRequest(lockSurface.screen, width, height)
         backgroundPath: root.backgroundPath
         videoPosterPath: root.videoPosterPath
@@ -571,7 +585,7 @@ Item {
 
       PatternView {
         anchors.fill: parent
-        visible: width === 800 && height === 600
+        visible: lockSurface.bottomScreen
         inputEnabled: !root.blanked
         onWakeRequested: root.runWake()
         onActivity: root.armBlankTimer()
