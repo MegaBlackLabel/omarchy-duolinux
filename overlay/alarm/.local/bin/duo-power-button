@@ -17,6 +17,9 @@ if [ -e "$flag" ]; then
     omarchy-system-wake >/dev/null 2>&1
 else
     : > "$flag"
+    hyprctl dispatch 'hl.dsp.dpms({ action = "disable" })' >/dev/null 2>&1
     omarchy-brightness-display off >/dev/null 2>&1
-    systemd-run --user --unit=duo-blank-suspend --on-active="$suspend_after" systemctl suspend >/dev/null 2>&1
+    if [ "$suspend_after" -gt 0 ]; then
+        systemd-run --user --unit=duo-blank-suspend --on-active="$suspend_after" systemctl suspend >/dev/null 2>&1
+    fi
 fi
