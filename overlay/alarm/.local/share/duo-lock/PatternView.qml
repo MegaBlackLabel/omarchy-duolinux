@@ -11,7 +11,6 @@ Item {
   property bool busy: false
   property int lockedSeconds: 0
   property var selected: []
-  property var trail: []
   property real pointerX: 0
   property real pointerY: 0
   property bool drawing: false
@@ -50,7 +49,6 @@ Item {
   function resetInput() {
     selected = []
     drawing = false
-    trail = []
     pointerX = 0
     pointerY = 0
     firstPattern = ""
@@ -77,11 +75,24 @@ Item {
     return best
   }
 
+  function nearestUnselected(x, y) {
+    var best = -1
+    var bestD = 1e9
+    for (var i = 0; i < 9; i++) {
+      if (selected.indexOf(i) !== -1) continue
+      var p = dotCenter(i)
+      var dx = x - p.x
+      var dy = y - p.y
+      var d = Math.sqrt(dx * dx + dy * dy)
+      if (d < bestD) { bestD = d; best = i }
+    }
+    return best >= 0 ? dotCenter(best) : { x: -1, y: -1 }
+  }
+
   function beginDraw(x, y) {
     if (lockedSeconds > 0 || busy) return
     drawing = true
     selected = []
-    trail = []
     pointerX = x
     pointerY = y
     addPoint(x, y)
@@ -90,20 +101,13 @@ Item {
   function addPoint(x, y) {
     pointerX = x
     pointerY = y
-    var trailNext = trail.slice()
-    trailNext.push({ x: x, y: y })
-    if (trailNext.length > 14) trailNext = trailNext.slice(trailNext.length - 14)
-    trail = trailNext
     var i = nearestDot(x, y)
     if (i >= 0 && selected.indexOf(i) === -1) {
       var next = selected.slice()
       next.push(i)
       selected = next
-      trail = []
-      schedulePaint()
-    } else {
-      schedulePaint()
     }
+    schedulePaint()
   }
 
   function endDraw() {
@@ -199,7 +203,6 @@ Item {
     onTriggered: {
       selected = []
       drawing = false
-      trail = []
       schedulePaint()
       if (lockedSeconds <= 0 && !setMode) statusText = "Draw pattern"
       if (setMode && firstPattern === "") statusText = "Set a new pattern"
@@ -271,14 +274,20 @@ Item {
         ctx.stroke()
         if (root.drawing && root.selected.length > 0) {
           var last = root.dotCenter(root.selected[root.selected.length - 1])
-          ctx.save()
-          ctx.globalAlpha = 0.45
-          ctx.beginPath()
-          ctx.moveTo(last.x, last.y)
-          for (var j = 0; j < root.trail.length; j++) ctx.lineTo(root.trail[j].x, root.trail[j].y)
-          ctx.lineTo(root.pointerX, root.pointerY)
-          ctx.stroke()
-          ctx.restore()
+          var moved = Math.sqrt((root.pointerX - last.x) * (root.pointerX - last.x)
+                                + (root.pointerY - last.y) * (root.pointerY - last.y))
+          if (moved > root.padSize * 0.18) {
+            var target = root.nearestUnselected(root.pointerX, root.pointerY)
+            if (target.x >= 0) {
+              ctx.save()
+              ctx.globalAlpha = 0.45
+              ctx.beginPath()
+              ctx.moveTo(last.x, last.y)
+              ctx.lineTo(target.x, target.y)
+              ctx.stroke()
+              ctx.restore()
+            }
+          }
         }
       }
     }
