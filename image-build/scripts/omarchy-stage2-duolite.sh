@@ -58,7 +58,7 @@ echo "OK: model='$DT_MODEL' kernel=$KREL label=$LABEL free=$AVAIL"
 # 2. Pacman safety: IgnorePkg
 # ---------------------------------------------------------------------------
 echo "== Pacman IgnorePkg =="
-IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim hyprland'
+IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim hyprland alsa-ucm-conf'
 
 if grep -qxF -- "$IGNORE_LINE" /etc/pacman.conf; then
   echo "IgnorePkg already set"
@@ -111,6 +111,7 @@ else
   gpg --batch --export 40DFB630FF42BCFFB047046CF0134EE680CAC571 > "$KEYFILE"
   [ -s "$KEYFILE" ] || die "exported omarchy key is empty"
   unset GNUPGHOME
+  pacman-key --init
   pacman-key --populate archlinuxarm
   pacman-key --add "$KEYFILE"
   pacman-key --lsign-key 40DFB630FF42BCFFB047046CF0134EE680CAC571
