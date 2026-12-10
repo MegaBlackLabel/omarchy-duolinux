@@ -58,7 +58,6 @@ echo "OK: model='$DT_MODEL' kernel=$KREL label=$LABEL free=$AVAIL"
 # 2. Pacman safety: IgnorePkg
 # ---------------------------------------------------------------------------
 echo "== Pacman IgnorePkg =="
-IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim hyprland alsa-ucm-conf'
 IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim alsa-ucm-conf'
 
 if grep -qxF -- "$IGNORE_LINE" /etc/pacman.conf; then
