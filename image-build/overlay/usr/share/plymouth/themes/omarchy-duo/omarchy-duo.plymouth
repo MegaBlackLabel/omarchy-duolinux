@@ -1,0 +1,11 @@
+[Plymouth Theme]
+Name=Omarchy Duo
+Description=Omarchy splash screen, Duo Lite top-screen only.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/omarchy-duo
+ScriptFile=/usr/share/plymouth/themes/omarchy-duo/omarchy-duo.script
+ConsoleLogBackgroundColor=0x1a1b26
+MonospaceFont=Cantarell 11
+Font=Cantarell 11

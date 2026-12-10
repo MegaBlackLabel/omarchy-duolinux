@@ -534,6 +534,15 @@ build_rootfs() {
         fi
     done
 
+    if [ -f "$WORK/authorized_keys" ]; then
+        sudo mkdir -p "$ROOT/home/alarm/.ssh"
+        sudo install -m 0600 -o "${alarm_uid:-1000}" -g "${alarm_gid:-1000}" "$WORK/authorized_keys" "$ROOT/home/alarm/.ssh/authorized_keys"
+        sudo chmod 0700 "$ROOT/home/alarm/.ssh"
+        sudo chown "${alarm_uid:-1000}:${alarm_gid:-1000}" "$ROOT/home/alarm/.ssh"
+    else
+        log "WARN: $WORK/authorized_keys missing; SSH key login unavailable on first boot"
+    fi
+
     log "Enabling selected user units (pin-dsi1, alsa-route)"
     sudo mkdir -p "$ROOT/home/alarm/.config/systemd/user/default.target.wants"
     for u in duo-pin-dsi1.service duo-alsa-route.service; do
@@ -584,13 +593,14 @@ cat > /etc/hosts <<EOF
 127.0.1.1   duolite
 EOF
 
-# alarm user (keep existing credentials, force pw change at first login)
+# alarm user (keep existing credentials from the ALARM tarball)
 if id alarm >/dev/null 2>&1; then
     usermod -aG wheel,video,audio,input alarm
     if getent group network >/dev/null 2>&1; then
         usermod -aG network alarm
     fi
-    chage -d 0 alarm
+    # No chage -d 0: the Duo has no hardware keyboard, so a forced tty password
+    # change dead-ends first boot. The password is set later by provisioning/OSK.
 fi
 passwd -l root
 
@@ -614,6 +624,13 @@ systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
     qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget duo-pattern \
     duo-firstboot duo-bottom-detect duo-diag duo-plymouth-hold duo-bottom-bl-on.timer
 systemctl mask plymouth-quit.service plymouth-quit-wait.service 2>/dev/null || true
+
+# Plymouth: default to the bundled omarchy-duo theme (background only until
+# stage2 installs the real Omarchy-derived theme; never the stock arch logo)
+cat > /etc/plymouth/plymouthd.conf <<'EOF'
+[Daemon]
+Theme=omarchy-duo
+EOF
 systemctl disable systemd-networkd systemd-networkd.socket 2>/dev/null || true
 systemctl mask systemd-networkd-wait-online 2>/dev/null || true
 

@@ -1,0 +1,10 @@
+# Bundled Stage B splash: solid background only, no logo.
+# Stage2 replaces this with the real Omarchy-derived theme
+# (install-omarchy-duo-theme.sh) once Omarchy is installed.
+Window.SetBackgroundTopColor (0.102, 0.106, 0.149);
+Window.SetBackgroundBottomColor (0.102, 0.106, 0.149);
+
+progress_duration = 0;
+function progress_update (progress) {
+}
+Plymouth.SetBootProgressFunction (progress_update);

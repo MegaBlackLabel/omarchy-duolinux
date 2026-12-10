@@ -73,6 +73,13 @@ reviewed.
 - Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`.
 - Lock screen: pattern pad on DP-1 (`duo.lock` clone + `tools/pattern-view`), password on DSI-1. `"idle": {"lock": 0, "screensaver": 0}`; startup lock via `duo-lock-at-start`; `omarchy-sleep-lock.service` enabled for resume-from-suspend. Power button `duo-power-button`: first press blanks and arms a 5-minute suspend (`duo-blank-suspend.timer`), second press wakes; suspend resume shows the lock. TODO: make the suspend delay a setting.
 
+- [x] First boot without a keyboard (2026-12-10 boot test): no `chage -d 0`
+  forced password change (it dead-ends the Duo at a tty prompt; the password
+  is set by provisioning/OSK later), the bundled background-only
+  `omarchy-duo` Plymouth theme ships so the stock Arch logo never shows
+  (stage2 replaces it with the real theme), and `$WORK/authorized_keys`
+  (owner public key, not committed) is installed for SSH-only access.
+
 Post-stage2 steps (run on the booted new image, not part of the Stage B build):
 - `scripts/omarchy/bar-touch-drag-threshold.sh`, then `omarchy-restart-shell`.
 - `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`.
@@ -86,6 +93,6 @@ upstream (the quiet-fan DTB stays valid), and the kernel change needs a full
 kernel rebuild, so all three are deferred to a separate follow-up.
 
 2026-12-10 rebuild: `alarm-duolite-sd.img` (sha256
-`2727ee910a12aeb7d5d3d8f12ae492adb131851d41c53316c9ead9e5de792d44`) built on zx01
+`f8f52bd05b4d336aac9c9a09f5600b4cbaff084569fba1c5d757b78a1d40f3c6` (first-boot fix rebuild)) built on zx01
 under `~/duolite-sd/work/`, flashed to the test SD card only and verified
 offline. Booting it and running stage2 are still pending.
