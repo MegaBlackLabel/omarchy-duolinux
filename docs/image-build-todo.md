@@ -96,3 +96,13 @@ kernel rebuild, so all three are deferred to a separate follow-up.
 `f8f52bd05b4d336aac9c9a09f5600b4cbaff084569fba1c5d757b78a1d40f3c6` (first-boot fix rebuild)) built on zx01
 under `~/duolite-sd/work/`, flashed to the test SD card only and verified
 offline. Booting it and running stage2 are still pending.
+
+Post-stage2 hardware note (2026-12-11): ALARM extra hyprland 0.57.2-4 kills
+duodeck on layer-shell restack (protocol error on recreated surface); the
+omarchy repo hyprland 0.57.2-12.1 does not. The omarchy build needs
+libhyprgraphics.so=6-64, but ALARM extra ships 0.8.0 (so=7). Workaround
+used on the test card: build hyprgraphics v0.7.0 from source (CMake),
+package it as `libhyprgraphics-so6` providing `hyprgraphics` and
+`libhyprgraphics.so=6-64`, remove hyprland from IgnorePkg, then install
+omarchy hyprland. Fold this into stage2 before the next fresh install;
+until then stage2's extra/hyprland pin produces the crash-prone build.
