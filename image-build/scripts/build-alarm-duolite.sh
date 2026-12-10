@@ -612,8 +612,10 @@ cat > /etc/sudoers.d/10-wheel <<EOF
 EOF
 chmod 0440 /etc/sudoers.d/10-wheel
 visudo -cf /etc/sudoers.d/10-wheel
+sed -i 's|^#includedir /etc/sudoers.d|includedir /etc/sudoers.d|; s|^#@includedir /etc/sudoers.d|@includedir /etc/sudoers.d|' /etc/sudoers
+visudo -cf /etc/sudoers
 
-# sshd config comes from the overlay (10-duolite.conf, USB-only ListenAddress); no host keys in the image
+# sshd config comes from the overlay (10-duolite.conf, key-only); no host keys in the image
 rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
 
 # Ensure module dependency DB is present for the duo kernel
