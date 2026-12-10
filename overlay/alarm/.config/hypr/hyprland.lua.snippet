@@ -1,3 +1,10 @@
 -- Append to ~/.config/hypr/hyprland.lua (after the other require("hypr.*") lines):
 require("hypr.duo-dsi1-menus")
 require("hypr.duo-lid")
+
+-- Duo Lite: Hyprland blur is too costly on the shared-memory Adreno 610.
+hl.config({
+  decoration = {
+    blur = { enabled = false },
+  },
+})

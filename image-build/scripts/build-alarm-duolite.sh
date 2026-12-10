@@ -579,7 +579,7 @@ pacman -S --noconfirm --needed --disable-sandbox \
     zram-generator alsa-utils alsa-ucm-conf pipewire wireplumber pipewire-pulse \
     brightnessctl xz zstd libgudev \
     socat xdg-terminal-exec upower plymouth tailscale \
-    fcitx5 fcitx5-mozc
+    fcitx5 fcitx5-mozc thunar thunar-volman gvfs
 
 # Locale / TZ / hostname
 sed -i 's/^#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
