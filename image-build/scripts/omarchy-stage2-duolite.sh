@@ -59,6 +59,7 @@ echo "OK: model='$DT_MODEL' kernel=$KREL label=$LABEL free=$AVAIL"
 # ---------------------------------------------------------------------------
 echo "== Pacman IgnorePkg =="
 IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim hyprland alsa-ucm-conf'
+IGNORE_LINE='IgnorePkg = linux-aarch64 linux-aarch64-headers linux-omarchy linux-omarchy-headers limine limine-mkinitcpio-hook limine-snapper-sync omarchy-boot-secure systemd-boot-omarchy-signed omarchy-boot-systemd linux-aarch64-pkgbase-shim alsa-ucm-conf'
 
 if grep -qxF -- "$IGNORE_LINE" /etc/pacman.conf; then
   echo "IgnorePkg already set"
@@ -214,15 +215,44 @@ fi
 # 6. Install omarchy + extras
 # ---------------------------------------------------------------------------
 echo "== Installing omarchy =="
-# ALARM extra's hyprland + hyprgraphics are soname-consistent with each
-# other; the omarchy repo hyprland needs an older libhyprgraphics soname
-# that extra has dropped, and pacman's version choice prefers it. Pin the
-# extra build first so the omarchy meta-package is satisfied by it.
-run pacman --disable-sandbox -S --needed --noconfirm extra/hyprland
+# libhyprgraphics.so=6 for the omarchy-repo Hyprland: ALARM extra now
+# ships hyprgraphics 0.8.0 (so=7) while omarchy hyprland needs so=6, and
+# extra hyprland dies on duodeck layer restacks. Build hyprgraphics
+# 0.7.0 from source and package it as a hyprgraphics provider first.
+if pacman -Q libhyprgraphics-so6 >/dev/null 2>&1; then
+  echo "libhyprgraphics-so6 already installed"
+elif [ "$DRY_RUN" = "1" ]; then
+  echo "[dry-run] would build and install libhyprgraphics-so6 (hyprgraphics 0.7.0)"
+else
+  run pacman --disable-sandbox -S --needed --noconfirm base-devel cmake ninja
+  SO6_DIR="$(mktemp -d)"
+  chown "$TARGET_USER" "$SO6_DIR"
+  runuser -u "$TARGET_USER" -- sh -c "cd '$SO6_DIR' && curl -fsSL -o hg.tar.gz https://github.com/hyprwm/hyprgraphics/archive/refs/tags/v0.7.0.tar.gz && tar xf hg.tar.gz && cmake -S hyprgraphics-0.7.0 -B hyprgraphics-0.7.0/build -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build hyprgraphics-0.7.0/build -j4 >/dev/null && mkdir -p pkg/usr/local/lib && cp hyprgraphics-0.7.0/build/libhyprgraphics.so.0.7.0 pkg/usr/local/lib/ && ln -sf libhyprgraphics.so.0.7.0 pkg/usr/local/lib/libhyprgraphics.so.6 && ln -sf libhyprgraphics.so.0.7.0 pkg/usr/local/lib/libhyprgraphics.so"
+  cat > "$SO6_DIR/PKGBUILD" <<'PKGBUILD_EOF'
+pkgname=libhyprgraphics-so6
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="hyprgraphics 0.7.0 (soname 6) built from source for omarchy hyprland"
+arch=(aarch64)
+depends=(hyprutils)
+provides=('libhyprgraphics.so=6-64' 'hyprgraphics')
+conflicts=('hyprgraphics')
+replaces=('hyprgraphics')
+package() {
+  install -Dm755 "$SO6_STAGE/libhyprgraphics.so.0.7.0" "$pkgdir/usr/local/lib/libhyprgraphics.so.0.7.0"
+  ln -s libhyprgraphics.so.0.7.0 "$pkgdir/usr/local/lib/libhyprgraphics.so.6"
+  ln -s libhyprgraphics.so.0.7.0 "$pkgdir/usr/local/lib/libhyprgraphics.so"
+}
+PKGBUILD_EOF
+  chown "$TARGET_USER" "$SO6_DIR/PKGBUILD"
+  runuser -u "$TARGET_USER" -- env SO6_STAGE="$SO6_DIR/pkg/usr/local/lib" sh -c "cd '$SO6_DIR' && makepkg -f >/dev/null"
+  run pacman --disable-sandbox -U --noconfirm "$SO6_DIR"/libhyprgraphics-so6-*.pkg.tar.*
+  rm -rf "$SO6_DIR"
+fi
 
 run pacman --disable-sandbox -S --needed --noconfirm omarchy
 
-EXTRA_PKGS="extra/hyprland uwsm xdg-desktop-portal-hyprland alacritty squeekboard"
+EXTRA_PKGS="hyprland uwsm xdg-desktop-portal-hyprland alacritty squeekboard"
 AVAILABLE=()
 for p in $EXTRA_PKGS; do
   if pacman -Si "$p" >/dev/null 2>&1; then
