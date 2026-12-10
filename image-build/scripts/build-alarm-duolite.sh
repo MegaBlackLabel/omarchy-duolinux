@@ -520,6 +520,7 @@ build_rootfs() {
         alarm_uid=$(awk -F: '$1=="alarm"{print $3}' "$ROOT/etc/passwd")
         alarm_gid=$(awk -F: '$1=="alarm"{print $4}' "$ROOT/etc/passwd")
         sudo chown -R "${alarm_uid:-1000}:${alarm_gid:-1000}" "$ROOT/home/alarm"
+        sudo chmod 0755 "$ROOT/home/alarm"
     else
         log "WARN: user overlay dir $USER_OVERLAY not found"
     fi

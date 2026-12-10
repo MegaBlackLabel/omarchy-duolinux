@@ -56,6 +56,9 @@ Do not commit images, tarballs, or firmware dumps. On the box they remain at:
 | Stage B rebuild 2026-12-10 `alarm-duolite-sd.img` | `f8f52bd05b4d336aac9c9a09f5600b4cbaff084569fba1c5d757b78a1d40f3c6` | 8 GiB | `~/duolite-sd/work/alarm-duolite-sd.img` on zx01 |
 | Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.xz` | `06da9b7cae220e5efc735ec21491c01e27330016a918c187dd9cdefd8ad2aa45` | ~980 MiB | `~/duolite-sd/work/alarm-duolite-sd.img.xz` on zx01 |
 | Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.bmap` | `21a61877c45993fb8cc5eac54f019ff73371b3c0ea70caaeea3609dd0b183b77` | | `~/duolite-sd/work/alarm-duolite-sd.img.bmap` on zx01 |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img` | `753d23811f1801d32f7b6370c8f5b9925237d8be6fe70eb4d37ee8f66ef82f4e` | 8 GiB | `~/duolite-sd/work/alarm-duolite-sd.img` on zx01 |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.xz` | `1fbfa76affecba9c61348782347bc74a366c293c38529e0640f7e0d82ef068c9` | ~980 MiB | `~/duolite-sd/work/alarm-duolite-sd.img.xz` on zx01 |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.bmap` | `f216e106170eea9e89c8b15048d90e7baa39cd9ef6afdacfe3bc9c1dd6354712` | | `~/duolite-sd/work/alarm-duolite-sd.img.bmap` on zx01 |
 
 The 2026-12-10 rebuild folds in the live fixes from
 `docs/image-build-todo.md` (quiet boot/fan, duodeck, lock screen, key-only
