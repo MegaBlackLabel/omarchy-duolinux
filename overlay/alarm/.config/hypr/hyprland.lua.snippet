@@ -8,3 +8,12 @@ hl.config({
     blur = { enabled = false },
   },
 })
+
+-- Duo Lite: animations off. This also zeroes every shell panel duration
+-- (Style.duration follows animations:enabled), so menus open instantly
+-- on the SM6125 instead of animating under a laggy compositor.
+hl.config({
+  animations = {
+    enabled = false,
+  },
+})
