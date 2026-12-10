@@ -10,9 +10,20 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]
   HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
   export HYPRLAND_INSTANCE_SIGNATURE
 fi
+# The service can start before Hyprland creates its instance dir (boot races
+# the compositor). Wait for the socket2 socket instead of dying on set -u.
+for _ in $(seq 1 60); do
+  if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "${XDG_RUNTIME_DIR}/hypr" ]; then
+    HYPRLAND_INSTANCE_SIGNATURE=$(ls -t "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
+    export HYPRLAND_INSTANCE_SIGNATURE
+  fi
+  [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -S "${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock" ] && break
+  sleep 1
+done
+
 TOP="${DUO_TOP_OUTPUT:-DSI-1}"
 BOTTOM="${DUO_BOTTOM_OUTPUT:-DP-1}"
-SOCK="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
+SOCK="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"
 
 focus_top() {
   hyprctl dispatch "hl.dsp.focus({ monitor = \"${TOP}\" })" >/dev/null 2>&1 || true
@@ -69,7 +80,7 @@ while true; do
     if [ -d "${XDG_RUNTIME_DIR}/hypr" ]; then
       HYPRLAND_INSTANCE_SIGNATURE=$(ls "${XDG_RUNTIME_DIR}/hypr/" 2>/dev/null | head -1 || true)
       export HYPRLAND_INSTANCE_SIGNATURE
-      SOCK="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE}/.socket2.sock"
+      SOCK="${XDG_RUNTIME_DIR}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/.socket2.sock"
     fi
     continue
   fi
