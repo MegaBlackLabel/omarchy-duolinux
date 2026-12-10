@@ -607,9 +607,7 @@ passwd -l root
 
 # sudo for wheel
 install -d -m 0750 /etc/sudoers.d
-cat > /etc/sudoers.d/10-wheel <<EOF
-%wheel ALL=(ALL:ALL) ALL
-EOF
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > /etc/sudoers.d/10-wheel
 chmod 0440 /etc/sudoers.d/10-wheel
 visudo -cf /etc/sudoers.d/10-wheel
 sed -i 's|^#includedir /etc/sudoers.d|includedir /etc/sudoers.d|; s|^#@includedir /etc/sudoers.d|@includedir /etc/sudoers.d|' /etc/sudoers
