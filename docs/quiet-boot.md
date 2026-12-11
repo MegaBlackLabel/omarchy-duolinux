@@ -298,10 +298,12 @@ Root causes found:
   (or its wait timed out), i.e. while the startup lock was engaged.
   The hold now waits for `omarchy-shell lock status` to report unlocked
   (bounded by failure count and a 3600s cap) before restoring.
-- Plymouth was quit on socket-file existence; the hold now waits for
-  `hyprctl monitors` to answer, clears tty1, and uses
-  `plymouth quit --retain-splash` (falling back to plain `quit`) to
-  shrink the getty/console flash window.
+- Plymouth quit timing must stay at Hyprland instance-socket existence.
+  Waiting for `hyprctl` IPC deadlocked on 2026-12-11: Plymouth still
+  held card0, aquamarine got "Could not take device: Device or resource
+  busy" and Hyprland aborted in initServer. Plain `plymouth quit`
+  (not `--retain-splash`) plus clearing tty1 before quit is the
+  proven handover; do not "improve" the trigger again.
 
 Rollback additions (on top of round 4):
 
