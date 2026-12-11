@@ -310,3 +310,30 @@ Rollback additions (on top of round 4):
     systemctl unmask systemd-backlight@serial0-0.service
     cp /usr/local/sbin/duo-plymouth-hold.bak-preunlock /usr/local/sbin/duo-plymouth-hold
     cp /boot/initrd.img.bak-preunlock /boot/initrd.img   # if rebuilt
+
+## Boot fixes round 6 (cover holds until lock, /boot device timeout 30s)
+
+2026-12-11 20:04 test-card boot, owner-confirmed improvements and leftovers:
+logo shows, all log text gone (initrd v4 verified). Remaining: long dark
+stretch before the logo, a desktop flash before the lock screen, and the
+pattern lock feeling unusable for ~1 minute. Instrumented PatternView
+timestamps showed verify itself takes 80 ms — the wait was almost entirely
+"lock not engaged yet": duo-lock-at-start polls shell IPC, which becomes
+ready only after the main shell's plugins load (25-100 s after Hyprland
+start), while the stock startup cover reveals at shell-ready or 10 s.
+
+Fixes:
+
+- `scripts/omarchy/startup-cover-hold-lock.sh`: defer the cover reveal
+  until `omarchy-shell lock status` reports requested/locked (180 s
+  fallback for duo.nolock recovery boots). Backup:
+  `startup-cover.qml.bak-duo-lockhold`.
+- `/boot` fstab `x-systemd.device-timeout=10s` → `30s` (build script and
+  specs updated): coldplug needs ~8 s to create the by-label symlink, so
+  10 s timed out, failed the mount, and the retry + fsck delayed the
+  Plymouth paint by ~3.5 s.
+- `duo-plymouth-hold` v4: lock polling needs WAYLAND_DISPLAY +
+  HYPRLAND_INSTANCE_SIGNATURE in its env to reach the shell IPC from the
+  root-started unit, and `requested:false` only counts as unlocked after
+  a lock request was actually seen (or a 240 s grace) — otherwise the
+  hold restored the backlight one poll before the startup lock engaged.
