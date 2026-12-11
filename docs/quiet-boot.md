@@ -34,14 +34,21 @@ The SD boot path is a duolinux initramfs, not an Arch preset:
 
    `quiet splash loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0`
 
+   The default entry also replaces `console=tty0` with `console=ttynull`
+   (added 2026-12-11): fbcon replays the whole kernel log buffer on the
+   top panel when Plymouth/Hyprland switch VTs, regardless of loglevel.
+   The verbose entry keeps `console=tty0`.
+
    Required parameters (`rdinit=/duo-init`, `root=LABEL=STORAGE`,
    `drm.edid_firmware=DP-1:edid/bottom-screen.bin`, etc.) are unchanged.
    The verbose entry (`alarm-duolite-verbose.conf`) is left alone as a
    recovery boot (OpenABL / a temporary BLS edit can select it).
 
-2. Custom initrd: `/duo-init` stays silent when `quiet` is on the cmdline
-   (no tty1 attach, no console or `/dev/kmsg` status lines). It still
-   appends the same lines to `/boot/duo-boot.log`. Mount and `switch_root`
+2. Custom initrd: `/duo-init` never writes to the console (stdout/stderr
+   to `/dev/null` unconditionally — QUIET detection from the cmdline
+   proved unreliable at boot on the test card, 2026-12-11). Diagnostics
+   go to the journal (kmsg priority 3, below the quiet entry's console
+   loglevel) and to `/boot/duo-boot.log`. Mount and `switch_root`
    logic is unchanged. Scripts are in `scripts/quiet-boot/`.
 
 3. `/usr/local/sbin/duo-plymouth-hold` plus

@@ -162,3 +162,10 @@ loading on slow boots) — accepted for now, seconds on a warm boot.
 duo-init went structurally silent (stdout to /dev/null always, kmsg at
 priority 3 + boot log file) after two QUIET-detection attempts still
 leaked lines to tty0 on the test card.
+Follow-up (same day): with the structural duo-init silence installed,
+the top screen STILL showed text at boot on the test card. Cause: not
+duo-init output but fbcon replaying the kernel log buffer on VT switch
+(level-blind), so the default boot entry now uses `console=ttynull`
+instead of `console=tty0` (build script + live test-card entries via
+sed; verbose entry keeps tty0). duo-init journal lines remain (kmsg
+priority 3) for post-boot debugging.
