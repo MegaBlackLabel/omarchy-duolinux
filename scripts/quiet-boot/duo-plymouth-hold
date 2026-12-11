@@ -35,6 +35,34 @@ assert_bottom_bl_off() {
     fi
 }
 
+hypr_sig() {
+    local d
+    for d in "${RUNTIME_DIR}"/hypr/*/; do
+        [ -d "$d" ] || continue
+        basename "$d"
+        return 0
+    done
+    return 1
+}
+
+# omarchy-shell matches the shell instance by Wayland display socket;
+# without WAYLAND_DISPLAY + the Hyprland signature it cannot reach
+# the shell from this root-started unit ("not responding"), even
+# though the same call works in the user session (duo-duodeck.sh).
+wayland_display() {
+    local f
+    for f in "${RUNTIME_DIR}"/wayland-[0-9]*; do
+        case "$f" in
+            *.lock) continue ;;
+        esac
+        if [ -S "$f" ]; then
+            basename "$f"
+            return 0
+        fi
+    done
+    echo "wayland-1"
+}
+
 # Ready = the Hyprland instance socket exists. Do NOT wait for
 # `hyprctl monitors` here: Hyprland's DRM backend init needs card0,
 # which Plymouth still holds until we quit it, so waiting for IPC
@@ -73,44 +101,59 @@ plymouth_gone() {
 }
 
 # Prints: locked | unlocked | unknown. Queried as the session user,
-# same invocation duo-duodeck.sh uses.
+# same invocation duo-duodeck.sh uses. A requested-but-not-yet-locked
+# shell (startup lock pending) counts as locked: polling during the
+# engage window must never read as "unlocked".
 lock_status() {
-    local out
+    local out sig disp
+    sig=$(hypr_sig) || sig=""
+    disp=$(wayland_display)
     out=$(runuser -u "$ALARM_USER" -- env \
         XDG_RUNTIME_DIR="$RUNTIME_DIR" \
         PATH="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/bin" \
         OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
+        WAYLAND_DISPLAY="$disp" \
+        HYPRLAND_INSTANCE_SIGNATURE="$sig" \
         timeout 5 omarchy-shell lock status 2>/dev/null) || return 1
     case "$out" in
         *'"locked":true'*) echo locked ;;
-        *'"locked":false'*) echo unlocked ;;
+        *'"requested":true'*) echo locked ;;
         *'"requested":false'*) echo unlocked ;;
+        *'"locked":false'*) echo unlocked ;;
         *) echo unknown ;;
     esac
 }
 
 # Keep the deck dark while the session is locked; restore the bottom
-# backlight only once unlocked. Failures before the shell has ever
-# answered do not count (it starts late in boot; counting them
-# exited the hold before the lock even engaged). Once the lock
-# status has been seen, a bounded failure streak restores rather
-# than stranding a dark panel if the shell dies.
+# backlight only once unlocked. Two traps:
+#  - Failures before the shell has ever answered do not count (it
+#    starts late in boot; counting them exited the hold early).
+#  - "unlocked" (requested:false) before the startup lock has ever
+#    been requested is not an unlock — it is the pre-lock window.
+#    Accept it only after a lock request was seen, or after a long
+#    grace period (systems with the startup lock disabled).
+# Once a lock cycle was seen, a bounded failure streak restores
+# rather than stranding a dark panel if the shell dies.
 wait_for_unlock() {
-    local reason="$1" fails=0 seen=0 state
+    local reason="$1" fails=0 seen=0 saw_request=0 state
     SECONDS=0
     while :; do
         assert_bottom_bl_off
         state=$(lock_status) || state=unknown
         case "$state" in
-            unlocked)
-                restore_bottom_bl
-                logger -t duo-plymouth-hold "exiting: ${reason} (unlocked)" 2>/dev/null || true
-                exit 0
-                ;;
             locked)
                 seen=1
+                saw_request=1
                 fails=0
+                ;;
+            unlocked)
+                seen=1
+                if (( saw_request == 1 || SECONDS >= 240 )); then
+                    restore_bottom_bl
+                    logger -t duo-plymouth-hold "exiting: ${reason} (unlocked)" 2>/dev/null || true
+                    exit 0
+                fi
                 ;;
             *)
                 if (( seen == 1 )); then
