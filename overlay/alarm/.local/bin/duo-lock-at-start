@@ -1,6 +1,13 @@
 #!/bin/bash
 # Lock at session start unless explicitly disabled. Recovery: remove the
 # root-owned marker (or boot with duo.nolock=1) and reboot.
+#
+# The shell's IPC becomes ready only after its plugins load, which
+# takes 25-100+ s after Hyprland starts on this SD card. The previous
+# 60 s poll budget could expire before that on slow boots, leaving
+# the session unlocked with the cover held to its fallback timeout.
+# Now: poll until the IPC answers, send the lock request, and keep
+# re-sending until the status confirms requested/locked.
 set -uo pipefail
 if grep -q 'duo.nolock=1' /proc/cmdline 2>/dev/null; then
     # Recovery boot: no startup lock, and no sleep lock for this session.
@@ -11,8 +18,30 @@ fi
 [ -e /var/lib/duo/lock-at-start ] || exit 0
 export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-for _ in $(seq 1 240); do
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for s in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+        case "$s" in
+            *.lock) continue ;;
+        esac
+        [ -S "$s" ] && export WAYLAND_DISPLAY="${s##*/}" && break
+    done
+fi
+
+# Phase 1: wait for the shell IPC to answer at all (~150 s budget).
+for _ in $(seq 1 600); do
     omarchy-shell lock status >/dev/null 2>&1 && break
     sleep 0.25
 done
-omarchy-shell lock lock >/dev/null 2>&1 || true
+
+# Phase 2: request the lock until the status confirms it.
+for _ in $(seq 1 30); do
+    omarchy-shell lock lock >/dev/null 2>&1 || true
+    for _ in $(seq 1 40); do
+        out=$(omarchy-shell lock status 2>/dev/null || true)
+        case "$out" in
+            *'"requested":true'*|*'"locked":true'*) exit 0 ;;
+        esac
+        sleep 0.25
+    done
+done
+exit 0
