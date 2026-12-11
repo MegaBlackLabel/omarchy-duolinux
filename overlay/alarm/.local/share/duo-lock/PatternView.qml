@@ -69,6 +69,11 @@ Item {
     if (visible) request({ op: "status" })
   }
 
+  // Pre-spawn the pattern client at shell load: the first status
+  // request otherwise paid a ~13 s cold Python+daemon start right
+  // at lock-engage (observed 2026-12-11/12).
+  Component.onCompleted: client.running = true
+
   function resetInput() {
     selected = []
     drawing = false

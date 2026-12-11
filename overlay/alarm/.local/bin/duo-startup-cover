@@ -35,4 +35,4 @@ done
 export HYPRLAND_INSTANCE_SIGNATURE="$sig"
 export WAYLAND_DISPLAY="$disp"
 export QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 QS_DISABLE_CRASH_HANDLER=1
-exec systemd-cat -t omarchy-startup-cover -- quickshell -n -p "$OMARCHY_PATH/shell/startup-cover.qml"
+exec systemd-cat -t omarchy-startup-cover -- quickshell -n -p "$HOME/.local/share/duo-cover/duo-cover.qml"
