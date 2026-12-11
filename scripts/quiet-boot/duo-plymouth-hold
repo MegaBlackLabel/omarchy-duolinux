@@ -123,8 +123,9 @@ lock_status() {
     local out sig disp
     sig=$(hypr_sig) || sig=""
     disp=$(wayland_display)
-    out=$(runuser -u "$ALARM_USER" -- env \
+    out=$(setpriv --reuid="$(id -u "$ALARM_USER")" --regid="$(id -g "$ALARM_USER")" --init-groups env \
         XDG_RUNTIME_DIR="$RUNTIME_DIR" \
+        HOME="/home/$ALARM_USER" \
         PATH="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/bin" \
         OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
@@ -167,7 +168,7 @@ qslog_locked() {
 # Once any lock state was seen, a bounded failure streak restores
 # rather than stranding a dark panel if the shell dies.
 wait_for_lock_light() {
-    local reason="$1" fails=0 seen=0 saw_request=0 state
+    local reason="$1" fails=0 seen=0 saw_request=0 state iter=0
     SECONDS=0
     while :; do
         assert_bottom_bl_off
@@ -175,6 +176,15 @@ wait_for_lock_light() {
             restore_bottom_bl
             logger -t duo-plymouth-hold "exiting: ${reason} (locked-log)" 2>/dev/null || true
             exit 0
+        fi
+        # IPC status is the fallback (qslog above is primary): poll
+        # it sparingly — each call used to spawn a PAM session via
+        # runuser, churning logind (libseat ping timeouts in the
+        # Hyprland log). setpriv (above) avoids the session entirely.
+        iter=$((iter + 1))
+        if (( iter % 5 != 1 )); then
+            sleep 1
+            continue
         fi
         state=$(lock_status) || state=unknown
         case "$state" in
@@ -225,10 +235,12 @@ log_and_exit() {
     # would either kill the splash before Hyprland or deadlock getty.
     if [ "$reason" != "plymouth-gone" ]; then
         # Clear tty1 so nothing (getty prompt, replayed log buffer)
-        # flashes when the VT switches back at plymouth quit. Plain
-        # quit (not --retain-splash): the proven handover path.
+        # flashes when the VT switches back at plymouth quit. Retain
+        # the splash frame across the handover so the early cover
+        # replaces the logo seamlessly instead of a black gap
+        # (plain quit falls back if the build rejects the flag).
         printf '\033[H\033[2J' > /dev/tty1 2>/dev/null || true
-        /usr/bin/plymouth quit 2>/dev/null || true
+        /usr/bin/plymouth quit --retain-splash 2>/dev/null || /usr/bin/plymouth quit 2>/dev/null || true
         logger -t duo-plymouth-hold "plymouth quit sent (${reason})" 2>/dev/null || true
         # Plymouth must go first (Hyprland's DRM backend fails otherwise).
         # The bottom panel stays dark via assert_bottom_bl_off in the
