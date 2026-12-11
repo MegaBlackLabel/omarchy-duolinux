@@ -285,10 +285,11 @@ suspend left it stuck). Locking is therefore off:
   **not** unlock an active session lock (Hyprland keeps it); only a reboot
   clears it.
 - `hl.unbind("SUPER + CTRL + L")` belongs in `~/.config/hypr/bindings.lua`
-  (see the snippet) — note the live `bindings.lua` was reset to the stock
-  template by an Omarchy update (2026-12-11 audit), so the unbind, the
-  XF86PowerOff rebind, and `window_direction_monitor_fallback = false` are
-  currently missing on the live device until the snippet is re-merged.
+  (see the snippet). An Omarchy update reset the live `bindings.lua` to
+  the stock template (2026-12-11 audit); the snippet was re-merged the
+  same day (backup `bindings.lua.bak-pre-restore`) and verified via
+  `hyprctl binds` (XF86PowerOff → duo-power-button, locked; fallback
+  option false). Re-merge after Omarchy updates that rewrite the file.
 - `duo-lid-close` does not call `omarchy-system-lock`.
 - The PAM file from the earlier `omarchy-apply-lock` run
   (`/etc/pam.d/omarchy-lock-password`) is still valid; locking can be

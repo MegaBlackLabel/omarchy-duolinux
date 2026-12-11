@@ -130,9 +130,10 @@ identical; `shell.json` drifted (bar layout: menu/workspaces moved
 left -> centerBegin) and was synced live->repo. Two live regressions
 found: `~/.config/hypr/bindings.lua` was reset to the stock template
 (duo overrides survive only in `bindings.lua.snippet` on the device;
-XF86PowerOff currently opens the system menu again), and the lid
-clamshell patch is absent from `omarchy-hw-external-monitors` (no
-`.bak-duo`). Both are post-stage2 steps above; restoring them on the
-live device is pending owner go-ahead (lid patch needs sudo).
+XF86PowerOff opened the system menu again) — re-merged on live
+2026-12-11 (backup `bindings.lua.bak-pre-restore`, verified via
+`hyprctl binds`), and the lid clamshell patch is absent from
+`omarchy-hw-external-monitors` (no `.bak-duo`) — still pending
+owner-run sudo script.
 `duo-brightness-link.service` is likewise disabled/inactive on live
 despite the enabled note in `docs/live-user-config.md`.
