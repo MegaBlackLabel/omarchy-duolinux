@@ -55,7 +55,10 @@ cur=${cur:-0}
 
 case "$cmd" in
     off)
-        if [ "$cur" -gt 0 ] 2>/dev/null; then
+        # Only save plausible levels: actual_brightness can read back
+        # tiny values (e.g. 2) while the panel is effectively off,
+        # and saving one would poison the restore target.
+        if [ "$cur" -gt 9 ] 2>/dev/null; then
             printf '%s\n' "$cur" > "$SAVED"
         elif [ ! -s "$SAVED" ]; then
             printf '%s\n' "$DEFAULT" > "$SAVED"
@@ -74,7 +77,10 @@ case "$cmd" in
         fi
         target=$DEFAULT
         if [ -s "$SAVED" ]; then
-            target=$(cat "$SAVED")
+            saved_val=$(cat "$SAVED" 2>/dev/null)
+            if [ "${saved_val:-0}" -gt 9 ] 2>/dev/null; then
+                target=$saved_val
+            fi
         fi
         printf '%s\n' "$target" > "$bl/brightness"
         rm -f "$FLAG"
