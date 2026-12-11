@@ -182,9 +182,8 @@ Verified 2026-12-08: setting the top to 50% gave top 128/255 and bottom
 128/255; back to 21% gave both 54/255. The owner also confirmed the brightness
 keys now move both screens together.
 
-Audit 2026-12-11: the unit is currently **disabled/inactive** on the live
-device (brightness link off), despite the verified state above.
-Re-enabling is an owner decision.
+Audit 2026-12-11: the unit was found disabled/inactive (brightness link
+off); re-enabled the same day (`enabled` + `active`, percentages match).
 
 ## Omarchy bar touch taps
 
