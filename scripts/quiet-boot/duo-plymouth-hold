@@ -17,10 +17,14 @@ TIMEOUT=180
 # Preserve the Hyprland log across reboot (instance dir is on tmpfs
 # and vanishes; error overlays after login were otherwise lost).
 preserve_hypr_log() {
-    local f
+    local f newest=""
     for f in "${RUNTIME_DIR}"/hypr/*/hyprland.log; do
         [ -f "$f" ] && cp "$f" /var/log/duo-hyprland.log 2>/dev/null || true
     done
+    for f in "${RUNTIME_DIR}"/quickshell/by-id/*/log.qslog; do
+        [ -f "$f" ] && newest=$(ls -t "$f" 2>/dev/null | head -n 1)
+    done
+    [ -n "$newest" ] && cp "$newest" /var/log/duo-shell.log 2>/dev/null || true
 }
 LOCK_TIMEOUT=3600
 BL_DEVICE="/sys/class/backlight/serial0-0"

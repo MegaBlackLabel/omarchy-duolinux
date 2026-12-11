@@ -43,7 +43,7 @@ if "duoCoverUp" not in s:
         "  // (the cover now holds until the startup lock engages, long\n"
         "  // after bootIntro.startupPending clears and this window would\n"
         "  // otherwise promote itself above the cover to Overlay).\n"
-        "  property bool duoCoverUp: false\n"
+        "  property bool duoCoverUp: true  // Duo: fail-closed until first poll\n"
         "\n"
         "  Process {\n"
         "    id: duoCoverPoll\n"
@@ -62,6 +62,14 @@ if "duoCoverUp" not in s:
         "  }\n",
         "cover poll",
     )
+
+# 1b. Already-installed files from the first version default false:
+#     cards could flash in the ~2 s before the first poll completes.
+rep(
+    "property bool duoCoverUp: false",
+    "property bool duoCoverUp: true  // Duo: fail-closed until first poll",
+    "fail-closed default",
+)
 
 # 2. Gate the deck's visibility on cover-up.
 rep(

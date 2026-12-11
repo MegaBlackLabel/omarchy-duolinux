@@ -2,18 +2,21 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import QtQuick.Effects
 
 // Duo minimal startup cover: the Plymouth splash look (same logo
 // asset and background) without the Commons stack. The stock
 // startup-cover.qml took ~19-36 s to load on this SD card; this
 // loads in a few seconds. Contract matches the stock cover +
 // hold-lock patch: hold until the session is locked (two polls),
-// then fade out and quit. 180 s unconditional fallback.
+// then fade out and quit. 180 s unconditional fallback. Also
+// creates startup-cover.sock (notifications gate keys off it).
 ShellRoot {
   id: root
 
   property bool duoLocked: false
   property int duoLockedPolls: 0
+  property bool duoRevealPending: false
   property real duoElapsed: 0
   property real coverOpacity: 1
 
@@ -77,6 +80,18 @@ ShellRoot {
     }
   }
 
+  SocketServer {
+    active: true
+    path: Quickshell.env("XDG_RUNTIME_DIR") + "/hypr/" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") + "/startup-cover.sock"
+    handler: Socket {
+      parser: SplitParser {
+        onRead: data => {
+          if (data === "reveal") root.duoRevealPending = true;
+        }
+      }
+    }
+  }
+
   Variants {
     model: Quickshell.screens
 
@@ -100,27 +115,33 @@ ShellRoot {
         opacity: root.coverOpacity
 
         Image {
+          id: logoImg
           anchors.centerIn: parent
-          width: Math.min(parent.width * 0.62, 810)
+          width: Math.min(parent.width * 0.38, 810)
           height: width * 19 / 81
           source: "file:///usr/share/plymouth/themes/omarchy-duo/logo.png"
           fillMode: Image.PreserveAspectFit
           smooth: true
           opacity: root.coverOpacity
+          layer.enabled: true
+          layer.effect: MultiEffect {
+            colorization: 1.0
+            colorizeColor: "#79a6ff"
+          }
         }
 
         Rectangle {
           anchors.centerIn: parent
           anchors.verticalCenterOffset: 90
           width: 300
-          height: 6
+          height: 10
           color: "#33354a"
           opacity: root.coverOpacity
 
           Rectangle {
             width: parent.width * root.progress
             height: parent.height
-            color: "#7fdcff"
+            color: "#79a6ff"
           }
         }
       }
