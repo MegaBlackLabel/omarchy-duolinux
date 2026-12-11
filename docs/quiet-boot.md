@@ -449,4 +449,40 @@ Fixes:
   Note the test card's LAN lease is 192.168.1.231 (same address
   previously recorded for the live device — DHCP, verify identity
   by machine-id before any cross-device work over USB gadget,
-  where both devices share 10.55.0.1 depending on which is plugged).
+
+## Known-good state (2026-12-12 02:36 boot, owner-confirmed)
+
+Best state so far on the test card — do not churn without new evidence:
+
+- Session survives slow Hyprland starts (waitenv budget 120 s);
+  graphical target ~32 s, welcome ~60 s, env vars by ~90 s.
+- Duo cover (minimal QML) launches at graphical-session, maps
+  ~15-30 s later; Plymouth quit retains the splash frame, so the
+  logo→cover transition no longer goes fully black for long stretches
+  (residual gap ~28-36 s while Hyprland's backend initializes).
+  Progress bar Timer-driven, ~95% by reveal. Notifications hidden
+  while the cover socket exists (fail-closed gate).
+- Lock engage detected ~1-3 s (shell-log marker); bottom panel lights
+  at engage; deck layer ready ~14-20 s after engage (before typical
+  unlock). Pattern pad visible and responsive on first tap after
+  the lock screen appears (owner-confirmed 2026-12-12); login
+  completes a few seconds after pattern verify (secure/PAM latency
+  varies 0.2-15 s by boot load).
+- Wi-Fi registers every boot (pd-mapper + fw_path service +
+  firmware symlinks); MBL-WIFI autoconnect on.
+
+Deployed hashes (test card, 2026-12-12 02:36 boot):
+
+    duo-plymouth-hold          384f253c
+    duo-modem                  a978c575 (serial order, 0.2 s polls)
+    duo-lock-at-start          00373352 (retry-until-confirmed)
+    duo-duodeck.sh             a3dc0e68 (qslog-marker lock wait)
+    duo-cover.qml              b895c5db (socket contract, stock-size logo)
+    duo.lock/Service.qml       502e8f95 (engage-time refreshBottomScreen)
+    duo.lock/PatternView.qml   8f5e2c15 (instrumented, client pre-spawn)
+
+Machine-id (test card): 20c6350160fe4c68af8a2ec846f0e4df.
+Live device likely has the same pd-mapper/Wi-Fi death (Tailscale
+offline); fix via USB with machine-id identity check before any
+sudo work (both devices share gadget IP 10.55.0.1 depending on
+which is plugged into zx01).
