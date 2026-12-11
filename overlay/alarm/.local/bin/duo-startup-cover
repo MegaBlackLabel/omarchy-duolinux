@@ -3,22 +3,36 @@
 # exists, instead of waiting for omarchy-launch-shell (autostart.lua
 # load latency on this SD card delayed the cover ~19-35 s after
 # Hyprland started, leaving a long black gap after Plymouth quit).
-# Waits for the instance signature dir, then execs the cover
-# instance exactly as omarchy-launch-shell would. The launch-shell
-# guard (scripts/omarchy/launch-shell-cover-guard.sh) prevents a
-# second cover instance later in the boot. The first-boot setup
-# picture flow in launch-shell is not replicated (logo fallback).
+# Waits for the instance signature dir AND the Wayland socket, then
+# execs the cover instance exactly as omarchy-launch-shell would.
+# The service env snapshot taken at graphical-session start has no
+# WAYLAND_DISPLAY (uwsm imports it later), so discover it here —
+# without it quickshell aborts with "Failed to create wl_display".
+# The launch-shell guard prevents a second cover instance later in
+# the boot. The first-boot setup picture flow in launch-shell is
+# not replicated (logo fallback).
 set -u
 export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+sig=""
+disp=""
 for _ in $(seq 1 300); do
     for d in "$XDG_RUNTIME_DIR"/hypr/*/; do
         [ -d "$d" ] || continue
-        export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$d")"
-        break 2
+        sig="$(basename "$d")"
+        break
     done
+    for s in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+        case "$s" in
+            *.lock) continue ;;
+        esac
+        [ -S "$s" ] && disp="${s##*/}" && break
+    done
+    [ -n "$sig" ] && [ -n "$disp" ] && break
     sleep 0.2
 done
-[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || exit 1
+[ -n "$sig" ] && [ -n "$disp" ] || exit 1
+export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+export WAYLAND_DISPLAY="$disp"
 export QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 QS_DISABLE_CRASH_HANDLER=1
 exec systemd-cat -t omarchy-startup-cover -- quickshell -n -p "$OMARCHY_PATH/shell/startup-cover.qml"
