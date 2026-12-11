@@ -33,6 +33,11 @@ for _ in $(seq 1 600); do
     sleep 0.25
 done
 
+# Warm the pattern backend path (Python client spawn + daemon
+# round-trip) while still under the cover: the first real status
+# request at lock-engage otherwise took ~13 s on a cold cache.
+printf '{"op":"status"}\n' | timeout 30 duo-pattern-client >/dev/null 2>&1 || true
+
 # Phase 2: request the lock until the status confirms it.
 for _ in $(seq 1 30); do
     omarchy-shell lock lock >/dev/null 2>&1 || true

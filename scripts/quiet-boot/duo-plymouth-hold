@@ -117,7 +117,7 @@ lock_status() {
         DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
         WAYLAND_DISPLAY="$disp" \
         HYPRLAND_INSTANCE_SIGNATURE="$sig" \
-        timeout 5 omarchy-shell lock status 2>/dev/null) || return 1
+        timeout 3 omarchy-shell lock status 2>/dev/null) || return 1
     case "$out" in
         *'"locked":true'*) echo locked ;;
         *'"requested":true'*) echo locked ;;
@@ -125,6 +125,20 @@ lock_status() {
         *'"locked":false'*) echo unlocked ;;
         *) echo unknown ;;
     esac
+}
+
+# Fast path: the shell's own log records "session-locked=true" the
+# moment the lock engages, but `lock status` IPC replies can lag
+# ~10-40 s while the shell is busy setting the lock up. Hyprland
+# 0.57 socket2 carries no session-lock event (verified live), so
+# watch the log directly. Pattern input on the bottom panel is
+# invisible while the backlight is off, so minutes of polling lag
+# read as "pattern does not respond" (owner report 2026-12-11).
+qslog_locked() {
+    local log
+    log=$(ls -t "${RUNTIME_DIR}"/quickshell/by-id/*/log.qslog 2>/dev/null | head -n 1)
+    [ -n "$log" ] || return 1
+    grep -qE "omarchy lock .*session-locked=true" "$log" 2>/dev/null
 }
 
 # Keep the deck dark through splash + startup cover; light the
@@ -144,6 +158,11 @@ wait_for_lock_light() {
     SECONDS=0
     while :; do
         assert_bottom_bl_off
+        if qslog_locked; then
+            restore_bottom_bl
+            logger -t duo-plymouth-hold "exiting: ${reason} (locked-log)" 2>/dev/null || true
+            exit 0
+        fi
         state=$(lock_status) || state=unknown
         case "$state" in
             locked)
