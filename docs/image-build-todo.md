@@ -11,9 +11,11 @@ reviewed.
   autostart switch away from wvkbd. (Live duodeck binary folded in.)
 - [x] Cursor flicker workaround (`cursor:hide_on_touch` vs Omarchy bar
   glassy toggle reload). (`input.lua` in the user overlay.)
-- [ ] Pad: two-finger tap = right click; two ways to drag; three-finger
-  swipe = scroll. Real drag-and-drop in a file manager / browser still
-  needs a visual check.
+- [x] Pad: two-finger tap = right click; two ways to drag; three-finger
+  swipe = scroll. Real drag-and-drop hand-verified 2026-12-11 (Thunar
+  file->folder from pad view and keys-view pad, real fingers; browser
+  D&D still untested). Two-finger hold opens the context menu (see
+  omarchy-duodeck STATUS 2026-12-11).
 - [x] Packages already needed on the live system: `socat`,
   `xdg-terminal-exec`, `upower`. Dictation (voxtype) is optional / AUR.
 - [x] sshd: listen on Wi-Fi, key-only auth; Tailscale.
@@ -68,9 +70,13 @@ reviewed.
   - Ship `duo-brightness-link.service` + `/usr/local/bin/duo-brightness-link` (top/bottom backlight percentages linked; the bottom is `serial0-0`).
   - Run `scripts/omarchy/bar-touch-drag-threshold.sh` (omarchy bar drag threshold 4px -> Qt startDragDistance) and `omarchy-restart-shell`; re-run after omarchy upgrades (issue #20310, fix PR #20316).
 - [x] Packages: `python-gobject` (idle plugin screensaver helper) and `bluez-tools` (`bt-agent`) are in the build package list.
-- [ ] 16px text: ship `overlay/alarm/.config/omarchy/shell.toml` (`[font] base-size = 16`) and run `omarchy-display-text-size 16` once in the image (shell + GTK + terminals).
-- [ ] Keep the keyboard-panel dismiss twin off DP-1 (`scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`), otherwise opening a bar panel restacks duodeck and blinks the deck.
-- Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`.
+- [x] 16px text: `overlay/alarm/.config/omarchy/shell.toml` ships
+  `[font] base-size = 16` (verified identical to live 2026-12-11); run
+  `omarchy-display-text-size 16` once post-stage2 on a new image.
+- [x] Keyboard-panel dismiss twin kept off DP-1 (applied on live;
+  `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh` + shell restart
+  remains a post-stage2 step on new images).
+- Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock, duo.settings]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`.
 - Lock screen: pattern pad on DP-1 (`duo.lock` clone + `tools/pattern-view`), password on DSI-1. `"idle": {"lock": 0, "screensaver": 0}`; startup lock via `duo-lock-at-start`; `omarchy-sleep-lock.service` enabled for resume-from-suspend. Power button `duo-power-button`: first press blanks and arms a 5-minute suspend (`duo-blank-suspend.timer`), second press wakes; suspend resume shows the lock. TODO: make the suspend delay a setting.
 
 - [x] First boot without a keyboard (2026-12-10 boot test): no `chage -d 0`
@@ -83,6 +89,16 @@ reviewed.
 Post-stage2 steps (run on the booted new image, not part of the Stage B build):
 - `scripts/omarchy/bar-touch-drag-threshold.sh`, then `omarchy-restart-shell`.
 - `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`.
+- Merge `overlay/alarm/.config/hypr/bindings.lua.snippet` into
+  `~/.config/hypr/bindings.lua` (stage2 copies the stock template only;
+  the duo overrides — power-button rebind, SUPER+CTRL+L unbind,
+  `window_direction_monitor_fallback = false` — are not in it).
+- `scripts/omarchy/patch-external-monitors.sh` (lid-clamshell DP-1
+  exclusion; needs sudo on the booted image).
+- Refresh the staged duodeck binary before flashing: the 2026-12-10 image
+  carries `c08ee2ae...` (2026-12-07); current live is `4daf511d...`
+  (omarchy-duodeck `e5da2f1`). Copy a fresh cross-build to
+  `~/duolite-sd/work/duodeck` and rebuild, or scp it after first boot.
 - `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay).
 - Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
 
@@ -93,7 +109,9 @@ upstream (the quiet-fan DTB stays valid), and the kernel change needs a full
 kernel rebuild, so all three are deferred to a separate follow-up.
 
 2026-12-10 rebuild: `alarm-duolite-sd.img` (sha256
-`f8f52bd05b4d336aac9c9a09f5600b4cbaff084569fba1c5d757b78a1d40f3c6` (first-boot fix rebuild)) built on zx01
+`f6632ccb20de2634fa16b864e2e90397187e17eb42beac33bdc890e7cf96152d`,
+disk-verified against `SHA256SUMS` 2026-12-11; an earlier note citing
+`f8f52bd0...` matched no file in `work/`) built on zx01
 under `~/duolite-sd/work/`, flashed to the test SD card only and verified
 offline. Booting it and running stage2 are still pending.
 
@@ -106,3 +124,15 @@ package it as `libhyprgraphics-so6` providing `hyprgraphics` and
 `libhyprgraphics.so=6-64`, remove hyprland from IgnorePkg, then install
 omarchy hyprland. Folded into stage2 on 2026-12-10 (its section 6 builds the so6
 package from source before installing omarchy).
+
+2026-12-11 audit (live vs `overlay/alarm/`): 27/28 compared files are
+identical; `shell.json` drifted (bar layout: menu/workspaces moved
+left -> centerBegin) and was synced live->repo. Two live regressions
+found: `~/.config/hypr/bindings.lua` was reset to the stock template
+(duo overrides survive only in `bindings.lua.snippet` on the device;
+XF86PowerOff currently opens the system menu again), and the lid
+clamshell patch is absent from `omarchy-hw-external-monitors` (no
+`.bak-duo`). Both are post-stage2 steps above; restoring them on the
+live device is pending owner go-ahead (lid patch needs sudo).
+`duo-brightness-link.service` is likewise disabled/inactive on live
+despite the enabled note in `docs/live-user-config.md`.

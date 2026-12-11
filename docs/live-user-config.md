@@ -182,6 +182,10 @@ Verified 2026-12-08: setting the top to 50% gave top 128/255 and bottom
 128/255; back to 21% gave both 54/255. The owner also confirmed the brightness
 keys now move both screens together.
 
+Audit 2026-12-11: the unit is currently **disabled/inactive** on the live
+device (brightness link off), despite the verified state above.
+Re-enabling is an owner decision.
+
 ## Omarchy bar touch taps
 
 The bar's drag gestures used a 4 logical px threshold, so a finger tap that
@@ -273,14 +277,18 @@ receives the taps. There is no hardware keyboard, so the password field cannot
 be filled and the device has to be rebooted (once, `omarchy-system-lock` +
 suspend left it stuck). Locking is therefore off:
 
-- `omarchy-sleep-lock.service` is masked (`systemctl --user mask
-  omarchy-sleep-lock.service`), so suspend/lid close do not lock. This also
-  stops the "suspending without a secure lock" notification.
-- Idle locking is off too: `~/.config/omarchy/shell.json` has
-  `"idle": {"lock": 0, "screensaver": 150}` (was 300). Killing quickshell does
+- `omarchy-sleep-lock.service` was masked in the pre-duo.lock era; it is
+  **enabled** now (2026-12-11 audit), and suspend/lid resume shows the
+  `duo.lock` pattern lock (the clone replaces `omarchy.lock`).
+- Idle locking is off: `~/.config/omarchy/shell.json` has
+  `"idle": {"lock": 0, "screensaver": 0}`. Killing quickshell does
   **not** unlock an active session lock (Hyprland keeps it); only a reboot
   clears it.
-- `hl.unbind("SUPER + CTRL + L")` in `~/.config/hypr/bindings.lua`.
+- `hl.unbind("SUPER + CTRL + L")` belongs in `~/.config/hypr/bindings.lua`
+  (see the snippet) — note the live `bindings.lua` was reset to the stock
+  template by an Omarchy update (2026-12-11 audit), so the unbind, the
+  XF86PowerOff rebind, and `window_direction_monitor_fallback = false` are
+  currently missing on the live device until the snippet is re-merged.
 - `duo-lid-close` does not call `omarchy-system-lock`.
 - The PAM file from the earlier `omarchy-apply-lock` run
   (`/etc/pam.d/omarchy-lock-password`) is still valid; locking can be
