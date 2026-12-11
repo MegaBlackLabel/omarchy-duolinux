@@ -414,3 +414,39 @@ under reduceMotion; Plymouth usually quits near 95%, pinning the
 bar). Pattern entry works on first tap after the pattern screen
 appears (bottom panel lights ~1-4 s after lock-engage via the
 shell-log fast path; verify ~0.1-4 s cold).
+
+## Boot fixes round 9 (waitenv budget, ALSA deferral, early-cover revert)
+
+Two consecutive test-card boots (01:20, 01:31, 01:42) lost the session
+entirely (black screen, Hyprland killed). Two distinct causes:
+
+1. Early-cover crash loop (01:20): duo-startup-cover's env lacked
+   WAYLAND_DISPLAY, quickshell aborted on wl_display, and
+   Restart=on-failure against graphical-session-pre.target produced
+   a destructive transaction that tore down the  uwsm session.
+2. waitenv budget (01:31, 01:42): Hyprland's env export took
+   24-43 s on slow boots (SD contention), exceeding uwsm's internal
+   30 s `UWSM_WAIT_VARNAMES_TIMEOUT` budget; session teardown then
+   SIGKILLed Hyprland. (A broken unit edit — ExecStart deleted by a
+   line-range mistake — added noise on the 01:31 boot but was not
+   the killer.)
+
+Fixes:
+
+- `UWSM_WAIT_VARNAMES_TIMEOUT=120` via environment.d (uwsm writes
+  matching TimeoutStartSec drop-ins itself), plus a manual
+  wayland-session-waitenv override drop-in as belt and suspenders.
+- duo-alsa-route waits for `omarchy-shell shell ping` before the
+  PipeWire profile flips, out of Hyprland's backend-init window.
+- Early cover service REMOVED from the device (unit deleted,
+  wrapper/unit fixed in repo but disabled): the ~50 s Plymouth→cover
+  black gap remains acceptable cost vs session-death risk. Revisit
+  only with the fixed wrapper proven on a sacrificial boot.
+- Hold quits Plymouth immediately on instance detection (no settle
+  sleep); journal-verified lag lock-engage→bottom-light ~2-5 s.
+- Wi-Fi: wlan0 registers every boot now (pd-mapper + fw_path
+  service + symlinks); MBL-WIFI profile autoconnect enabled.
+  Note the test card's LAN lease is 192.168.1.231 (same address
+  previously recorded for the live device — DHCP, verify identity
+  by machine-id before any cross-device work over USB gadget,
+  where both devices share 10.55.0.1 depending on which is plugged).
