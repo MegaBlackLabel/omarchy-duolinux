@@ -165,6 +165,50 @@ rep(
     "socket two-poll",
 )
 
+# 10. Timer-driven elapsed for the fake progress: the stock
+#     Stopwatch is gated on !Style.reduceMotion and freezes the bar
+#     when animations are disabled.
+if "duoElapsed" not in s:
+    rep(
+        "  property int duoLockedPolls: 0\n",
+        "  property int duoLockedPolls: 0\n"
+        "  property real duoElapsed: 0  // Duo: Timer-driven progress clock\n",
+        "duoElapsed prop",
+    )
+    rep(
+        "    onTriggered: duoLockPoll.running = true\n"
+        "  }\n",
+        "    onTriggered: duoLockPoll.running = true\n"
+        "  }\n"
+        "\n"
+        "  Timer {\n"
+        "    running: true\n"
+        "    repeat: true\n"
+        "    interval: 100\n"
+        "    onTriggered: root.duoElapsed += 0.1\n"
+        "  }\n",
+        "duoElapsed timer",
+    )
+rep(
+    "const t = clock.elapsedTime / 25  // Duo: slow curve for the long lock hold",
+    "const t = root.duoElapsed / 25  // Duo: Timer-driven (Stopwatch freezes under reduceMotion)",
+    "timer progress",
+)
+
+# 11. Reveal on locked polls alone: the shell's socket reveal may
+#     never arrive (observed 2026-12-11: cover held to the 180 s
+#     fallback, showing over the desktop after unlock).
+rep(
+    "          if (root.duoRevealPending && root.duoLockedPolls >= 2) reveal.start();\n",
+    "          if (root.duoLockedPolls >= 2) reveal.start();  // Duo: locked alone is sufficient\n",
+    "reveal on locked alone",
+)
+rep(
+    "            if (root.duoLocked && root.duoLockedPolls >= 2) reveal.start();\n",
+    "            if (root.duoLocked && root.duoLockedPolls >= 2) reveal.start();  // Duo (unchanged)\n",
+    "socket handler note",
+)
+
 open(p, "w").write(s)
 print("patched:", ", ".join(changed) if changed else "nothing to do")
 PY
