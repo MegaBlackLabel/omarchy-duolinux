@@ -169,3 +169,14 @@ duo-init output but fbcon replaying the kernel log buffer on VT switch
 instead of `console=tty0` (build script + live test-card entries via
 sed; verbose entry keeps tty0). duo-init journal lines remain (kmsg
 priority 3) for post-boot debugging.
+Follow-up 2 (same day): ttynull REGRESSED the test-card boot —
+plymouthd segfaulted in strcmp from main at daemonize (3/3 tty0 boots
+fine, 1/1 ttynull boot crashed; console text then fills the screen
+for the whole boot because Plymouth never takes the display).
+Reverted to `console=tty0` on the test card; default entry stays tty0
+until a replay-safe alternative is proven. duo-init now writes no
+kmsg at all (boot log file only), so its lines cannot replay; kernel
+lines may still flash briefly before Plymouth on slow boots.
+Pattern-lock input stalls ~40 s after engage on the test card
+(status/lockout are 0; cause under instrumentation — suspect the
+client Process spawn or blank/wake path, both fast in isolation).

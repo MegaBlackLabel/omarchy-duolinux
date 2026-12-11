@@ -286,13 +286,12 @@ make_boot_fat() {
     # Common kernel cmdline; verbose variant bumps loglevel and enables debug.
     local base_opts='console=tty0 root=LABEL=STORAGE rw rootwait panic=30 video=efifb:off gpt clk_ignore_unused rdinit=/duo-init boot=LABEL=ROCKNIX disk=LABEL=STORAGE allow_mismatched_32bit_el0 drm.edid_firmware=DP-1:edid/bottom-screen.bin'
     local quiet_opts='quiet splash logo.nologo loglevel=3 rd.udev.log_level=3 systemd.show_status=false vt.global_cursor_default=0'
-    # Default entry uses ttynull instead of tty0: fbcon replays the kernel
-    # log buffer on the top panel when Plymouth/Hyprland switch VTs, and
-    # that replay shows the whole buffer regardless of loglevel (observed
-    # 2026-12-11 on the test card: duo-init and kernel lines on screen for
-    # ~a minute into boot). ttynull swallows console output entirely; the
-    # verbose entry keeps tty0. Journal/kmsg are unaffected.
-    local default_opts="${base_opts/console=tty0/console=ttynull} $quiet_opts"
+    # NOTE: do NOT switch the default entry to console=ttynull — plymouthd
+    # segfaulted in strcmp from main at daemonize with it on the test card
+    # (2026-12-11; 3/3 tty0 boots fine). Console text flashes are handled
+    # by duo-init silence (no console/kmsg writes) instead; kernel lines
+    # can still replay briefly before Plymouth on slow boots.
+    local default_opts="$base_opts $quiet_opts"
     local verbose_opts="$base_opts loglevel=7 systemd.show_status=1 ignore_loglevel systemd.log_level=debug systemd.log_target=console"
 
     # Compose all text files in a temp dir (LF endings enforced below).

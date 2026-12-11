@@ -44,12 +44,13 @@ The SD boot path is a duolinux initramfs, not an Arch preset:
    The verbose entry (`alarm-duolite-verbose.conf`) is left alone as a
    recovery boot (OpenABL / a temporary BLS edit can select it).
 
-2. Custom initrd: `/duo-init` never writes to the console (stdout/stderr
-   to `/dev/null` unconditionally — QUIET detection from the cmdline
-   proved unreliable at boot on the test card, 2026-12-11). Diagnostics
-   go to the journal (kmsg priority 3, below the quiet entry's console
-   loglevel) and to `/boot/duo-boot.log`. Mount and `switch_root`
-   logic is unchanged. Scripts are in `scripts/quiet-boot/`.
+2. Custom initrd: `/duo-init` never writes to the console and never
+   writes kmsg (stdout/stderr to `/dev/null` unconditionally —
+   QUIET detection from the cmdline proved unreliable at boot on the
+   test card, and fbcon replays the kernel buffer on VT switches
+   regardless of level, 2026-12-11). Diagnostics go to
+   `/boot/duo-boot.log` only. Mount and `switch_root` logic is
+   unchanged. Scripts are in `scripts/quiet-boot/`.
 
 3. `/usr/local/sbin/duo-plymouth-hold` plus
    `duo-plymouth-hold.service` (WantedBy=multi-user.target, `Type=simple`).

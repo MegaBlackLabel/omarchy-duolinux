@@ -11,17 +11,16 @@ mount -t tmpfs tmpfs /run 2>/dev/null
 # 2026-12-11 test-card boots (the QUIET cmdline detection raced worse
 # than two hardened attempts — pattern/retry both verified correct in
 # isolation, yet the lines still landed). Structural silence instead:
-# stdout/stderr to /dev/null unconditionally; diagnostics go to the
-# journal via kmsg at priority 3 (below the console loglevel of the
-# quiet entry, so never displayed, still imported by journald) and to
-# /boot/duo-boot.log once the boot partition is mounted. The verbose
-# boot entry still shows kernel/systemd output as before.
+# stdout/stderr to /dev/null unconditionally, and NO kmsg writes either
+# (fbcon replays the kernel buffer on VT switches regardless of level,
+# so even priority-3 lines appeared on screen). Diagnostics go to
+# /boot/duo-boot.log only. The verbose boot entry still shows kernel
+# and systemd output as before.
 exec >/dev/null 2>&1
 
 LOG=/boot/duo-boot.log
 BOOTMOUNTED=0
 L() {
-  printf '<3>duo-init: %s\n' "$*" > /dev/kmsg 2>/dev/null
   if [ "$BOOTMOUNTED" = "1" ]; then echo "duo-init: $*" >> "$LOG" 2>/dev/null; sync; fi
 }
 
