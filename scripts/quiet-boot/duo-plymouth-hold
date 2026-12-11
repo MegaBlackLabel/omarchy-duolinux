@@ -4,8 +4,15 @@ set -uo pipefail
 shopt -s nullglob
 
 RUNTIME_DIR="/run/user/1000"
+ALARM_USER="alarm"
 POLL_INTERVAL="0.2"
 TIMEOUT=180
+# Lock phase: keep the bottom panel dark until the session unlocks.
+# The startup lock can sit for a long time, so this cap is generous;
+# the force-restore timer skips while this unit is active, and the
+# EXIT/TERM trap below restores the backlight if the unit is stopped.
+LOCK_TIMEOUT=3600
+BL_DEVICE="/sys/class/backlight/serial0-0"
 
 restore_bottom_bl() {
     /usr/local/sbin/duo-bottom-bl on 2>/dev/null || true
@@ -14,49 +21,37 @@ restore_bottom_bl() {
 # Restore even if systemd SIGTERMs us on TimeoutStartSec, or the script errors.
 trap restore_bottom_bl EXIT TERM INT
 
-log_and_exit() {
-    local reason="$1"
-    # Stock plymouth-quit.service is masked: it is Before=multi-user.target
-    # and getty@tty1 After=plymouth-quit-wait, so letting those units run
-    # would either kill the splash before Hyprland or deadlock getty.
-    if [ "$reason" != "plymouth-gone" ]; then
-        /usr/bin/plymouth quit 2>/dev/null || true
-        # Plymouth must go first (Hyprland's DRM backend fails otherwise), but
-        # keep the deck dark until the compositor socket exists. Lighting it
-        # earlier showed Plymouth's last frame (the logo) on the bottom panel.
-        for _ in $(seq 1 40); do
-            wayland_ready && break
-            sleep 0.2
-        done
-        # wayland-1 exists before the compositor has painted. Light the deck
-        # only once duodeck's layer is up, or Plymouth's last frame shows.
-        for _ in $(seq 1 75); do
-            duodeck_ready && break
-            sleep 0.5
-        done
-        sleep 0.3
+# The udev rule blanks the bottom backlight on device add, but other
+# actors turn it back on afterwards (observed 2026-12-11: off at
+# 18:49:29, back to ~200 by splash paint — systemd-backlight@serial0-0
+# and driver modesets both rewrite brightness). Re-assert off while
+# holding so none of that can light the bottom panel during the splash
+# or the lock screen.
+assert_bottom_bl_off() {
+    local cur
+    cur=$(cat "$BL_DEVICE/actual_brightness" 2>/dev/null) || return 0
+    if [ "${cur:-0}" -gt 0 ] 2>/dev/null; then
+        /usr/local/sbin/duo-bottom-bl off >/dev/null 2>&1 || true
     fi
-    # Restore after plymouth has released the displays so the bottom screen
-    # comes up on Hyprland, not on the splash logo.
-    restore_bottom_bl
-    logger -t duo-plymouth-hold "exiting: ${reason}" 2>/dev/null || true
-    exit 0
 }
 
-hypr_ready() {
-    local d f
+hypr_sig() {
+    local d
     for d in "${RUNTIME_DIR}"/hypr/*/; do
         [ -d "$d" ] || continue
-        for f in "${d}socket" "${d}.socket" "${d}.socket.sock"; do
-            if [ -e "$f" ]; then
-                return 0
-            fi
-        done
-        if [ -n "$(find "$d" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]; then
-            return 0
-        fi
+        basename "$d"
+        return 0
     done
     return 1
+}
+
+# Compositor answering IPC (not just socket files existing): quitting
+# Plymouth earlier than this flashed getty@tty1's console on screen.
+hypr_ready() {
+    local sig
+    sig=$(hypr_sig) || return 1
+    XDG_RUNTIME_DIR="$RUNTIME_DIR" HYPRLAND_INSTANCE_SIGNATURE="$sig" \
+        hyprctl monitors >/dev/null 2>&1
 }
 
 duodeck_ready() {
@@ -86,9 +81,98 @@ plymouth_gone() {
     [ ! -e /run/plymouth/pid ]
 }
 
+# Prints: locked | unlocked | unknown. Queried as the session user,
+# same invocation duo-duodeck.sh uses.
+lock_status() {
+    local out
+    out=$(runuser -u "$ALARM_USER" -- env \
+        XDG_RUNTIME_DIR="$RUNTIME_DIR" \
+        PATH="/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/bin" \
+        OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" \
+        timeout 5 omarchy-shell lock status 2>/dev/null) || return 1
+    case "$out" in
+        *'"locked":true'*) echo locked ;;
+        *'"locked":false'*) echo unlocked ;;
+        *'"requested":false'*) echo unlocked ;;
+        *) echo unknown ;;
+    esac
+}
+
+# Keep the deck dark while the session is locked; restore the bottom
+# backlight only once unlocked. If the lock status stays unavailable
+# (shell down), restore after a bounded number of failures rather
+# than stranding a dark panel on a working desktop.
+wait_for_unlock() {
+    local reason="$1" fails=0 state
+    SECONDS=0
+    while :; do
+        assert_bottom_bl_off
+        state=$(lock_status) || state=unknown
+        case "$state" in
+            unlocked)
+                restore_bottom_bl
+                logger -t duo-plymouth-hold "exiting: ${reason} (unlocked)" 2>/dev/null || true
+                exit 0
+                ;;
+            locked)
+                fails=0
+                ;;
+            *)
+                fails=$((fails + 1))
+                if (( fails >= 60 )); then
+                    restore_bottom_bl
+                    logger -t duo-plymouth-hold "exiting: ${reason} (lock status unavailable)" 2>/dev/null || true
+                    exit 0
+                fi
+                ;;
+        esac
+        if (( SECONDS >= LOCK_TIMEOUT )); then
+            restore_bottom_bl
+            logger -t duo-plymouth-hold "exiting: ${reason} (lock timeout)" 2>/dev/null || true
+            exit 0
+        fi
+        sleep 1
+    done
+}
+
+log_and_exit() {
+    local reason="$1"
+    # Stock plymouth-quit.service is masked: it is Before=multi-user.target
+    # and getty@tty1 After=plymouth-quit-wait, so letting those units run
+    # would either kill the splash before Hyprland or deadlock getty.
+    if [ "$reason" != "plymouth-gone" ]; then
+        # Clear tty1 so nothing (getty prompt, replayed log buffer)
+        # flashes when the VT switches back at plymouth quit, and
+        # retain the splash pixels until the compositor paints over
+        # them instead of dropping to the raw console.
+        printf '\033[H\033[2J' > /dev/tty1 2>/dev/null || true
+        /usr/bin/plymouth quit --retain-splash 2>/dev/null \
+            || /usr/bin/plymouth quit 2>/dev/null || true
+        # Plymouth must go first (Hyprland's DRM backend fails otherwise), but
+        # keep the deck dark until duodeck's layer is up, or Plymouth's
+        # last frame shows on the bottom panel.
+        for _ in $(seq 1 40); do
+            wayland_ready && break
+            assert_bottom_bl_off
+            sleep 0.2
+        done
+        for _ in $(seq 1 75); do
+            duodeck_ready && break
+            assert_bottom_bl_off
+            sleep 0.5
+        done
+    fi
+    # Do not light the deck yet: the startup lock engages around the
+    # same time duodeck maps, and the bottom panel must stay dark
+    # until unlock (restoring here lit it for the whole lock period).
+    wait_for_unlock "$reason"
+}
+
 SECONDS=0
 
 while :; do
+    assert_bottom_bl_off
+
     if plymouth_gone; then
         log_and_exit "plymouth-gone"
     fi

@@ -273,3 +273,38 @@ tty1; both were removed before this boot.
     /usr/local/sbin/duo-bottom-bl on 2>/dev/null || echo 200 > /sys/class/backlight/serial0-0/brightness
     # Snapshots also at /var/backups/omarchy-duolinux/boot4-*/
 
+
+## Boot fixes round 5 (initramfs runner, backlight re-assert, unlock-gated restore)
+
+2026-12-11 test-card boots (photos 18:49-18:51 JST) showed three regressions
+against round 4: (1) `duo-init:` log lines on the top screen before the
+splash, (2) the bottom screen lit again mid-splash (large clipped logo),
+(3) a login-like console flash near Plymouth exit, and (4) the bottom
+panel lit for the whole startup-lock period.
+
+Root causes found:
+
+- The running `/duo-init` is the copy inside `/boot/initrd.img`, not the
+  rootfs `/duo-init`. `rdinit=/duo-init` resolves in the initramfs first,
+  so installing the silent v4 script to the rootfs never took effect; the
+  initramfs copy still prints its `L()` lines to console/kmsg. Fix is to
+  rebuild `initrd.img` with the v4 script (backup kept on FAT).
+- The udev `off` did fire (18:49:29, `actual=0`), but
+  `systemd-backlight@serial0-0` restored saved brightness at 18:49:33 and
+  driver modesets can rewrite it too (a later restore logged `was=199`).
+  Fix: mask `systemd-backlight@serial0-0.service`, and have
+  `duo-plymouth-hold` re-assert `off` on every poll until unlock.
+- The hold restored the backlight as soon as duodeck's layer appeared
+  (or its wait timed out), i.e. while the startup lock was engaged.
+  The hold now waits for `omarchy-shell lock status` to report unlocked
+  (bounded by failure count and a 3600s cap) before restoring.
+- Plymouth was quit on socket-file existence; the hold now waits for
+  `hyprctl monitors` to answer, clears tty1, and uses
+  `plymouth quit --retain-splash` (falling back to plain `quit`) to
+  shrink the getty/console flash window.
+
+Rollback additions (on top of round 4):
+
+    systemctl unmask systemd-backlight@serial0-0.service
+    cp /usr/local/sbin/duo-plymouth-hold.bak-preunlock /usr/local/sbin/duo-plymouth-hold
+    cp /boot/initrd.img.bak-preunlock /boot/initrd.img   # if rebuilt
