@@ -33,7 +33,7 @@ Step:
    - Before the chroot script, outside chroot: copy $WORK/ref-root/lib/modules/7.2.11-nf -> $ROOT/usr/lib/modules/7.2.11-nf ; copy $WORK/ref-root/usr/lib/firmware/* -> $ROOT/usr/lib/firmware/updates/ (so it has priority and no pacman conflicts; create dir); copy the six qrtr/rmtfs binaries into $ROOT/usr/local/bin and libqrtr.so.1.2 + libqrtr.so.1 symlink into $ROOT/usr/local/lib, plus write $ROOT/etc/ld.so.conf.d/usr-local.conf containing /usr/local/lib; copy OVERLAY tree; chown -R root:root on copied stuff.
    - After chroot: write $ROOT/etc/fstab with:
        LABEL=STORAGE / ext4 rw,relatime 0 1
-       LABEL=ROCKNIX /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail,x-systemd.device-timeout=10s 0 2
+      LABEL=ROCKNIX /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail,x-systemd.device-timeout=30s 0 2  (30s: coldplug on this SD needs ~8s before the by-label symlink exists; 10s timed out and delayed Plymouth splash paint)
      and make sure $ROOT/boot is an empty dir (remove leftovers from ALARM tarball like Image, initramfs, dtbs: `rm -rf $ROOT/boot/*`).
    - Write $WORK/rootfs-manifest.txt: output of `pacman -Q` from chroot (use `sudo arch-chroot ... pacman -Q`) before unmount.
    - Unmount, `e2fsck -fy` then `resize2fs -M`? NO - keep full size. Just `e2fsck -fy` (ignore exit code 1).

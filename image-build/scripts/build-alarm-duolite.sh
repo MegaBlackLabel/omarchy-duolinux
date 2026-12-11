@@ -671,7 +671,7 @@ CHROOT
     log "Writing /etc/fstab"
     sudo tee "$ROOT/etc/fstab" >/dev/null <<'EOF'
 LABEL=STORAGE / ext4 rw,relatime 0 1
-LABEL=ROCKNIX /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail,x-systemd.device-timeout=10s 0 2
+LABEL=ROCKNIX /boot vfat rw,relatime,fmask=0077,dmask=0077,nofail,x-systemd.device-timeout=30s 0 2
 EOF
 
     log "Resetting /boot to an empty directory"
