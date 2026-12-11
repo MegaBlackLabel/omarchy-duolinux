@@ -2,16 +2,33 @@
 export PATH=/bin
 /bin/busybox --install -s /bin
 mount -t proc proc /proc 2>/dev/null
-case " $(cat /proc/cmdline 2>/dev/null) " in
-  *" quiet "*) QUIET=1 ;;
-  *) QUIET=0 ;;
-esac
+# Default quiet: stay silent unless the cmdline was read and has no
+# "quiet" token. (The read is retried: on the 2026-12-11 test-card boot
+# the one-shot read came up empty/failed and duo-init chatter reached
+# the console despite the pattern matching in isolation.)
+QUIET=1
+CMDL=""
+_i=0
+while [ $_i -lt 10 ]; do
+  CMDL=$(cat /proc/cmdline 2>/dev/null)
+  [ -n "$CMDL" ] && break
+  sleep 0.2
+  _i=$((_i + 1))
+done
+if [ -n "$CMDL" ]; then
+  case " $CMDL " in
+    *" quiet "*) ;;
+    *) QUIET=0 ;;
+  esac
+fi
 mount -t sysfs sysfs /sys 2>/dev/null
 mount -t devtmpfs devtmpfs /dev 2>/dev/null
 mkdir -p /dev/pts /dev/shm /run /boot /newroot
 mount -t devpts devpts /dev/pts 2>/dev/null
 mount -t tmpfs tmpfs /run 2>/dev/null
-if [ "$QUIET" != "1" ]; then
+if [ "$QUIET" = "1" ]; then
+  exec >/dev/null 2>&1
+else
   exec </dev/tty1 >/dev/tty1 2>&1
 fi
 

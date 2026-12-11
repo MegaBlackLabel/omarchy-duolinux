@@ -245,6 +245,12 @@ Item {
         setMode = false
         statusText = "Draw pattern"
       }
+      if (reply.locked > 0) {
+        lockedSeconds = reply.locked
+        statusText = "Locked " + reply.locked + "s"
+        lockTimer.start()
+        return
+      }
       var prevFails = reply.prev_fails || 0
       subText = (!setMode && prevFails > 0) ? ("Wrong attempts before unlock: " + prevFails) : ""
       return

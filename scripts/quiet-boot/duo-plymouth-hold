@@ -32,7 +32,7 @@ log_and_exit() {
         # only once duodeck's layer is up, or Plymouth's last frame shows.
         for _ in $(seq 1 75); do
             duodeck_ready && break
-            sleep 0.2
+            sleep 0.5
         done
         sleep 0.3
     fi

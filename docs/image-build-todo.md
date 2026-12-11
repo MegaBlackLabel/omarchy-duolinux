@@ -138,3 +138,16 @@ XF86PowerOff opened the system menu again) — re-merged on live
 `duo-brightness-link.service` was likewise disabled/inactive on live
 despite the enabled note in `docs/live-user-config.md`; re-enabled
 2026-12-11 (verified enabled+active, top/bottom percentages match).
+Boot test on the 2026-12-10 test card (2026-12-11): quiet boot works
+(bottom backlight blanked before Plymouth starts, verified in journal),
+but the first boot shows duo-init text on the top screen (the QUIET
+cmdline read raced at boot — hardened in `scripts/quiet-boot/duo-init`:
+retry the read, default quiet, stdout to /dev/null when quiet), a dark
+gap, then Omarchy's own startup-cover splash on BOTH screens while the
+shell loads (~30 s first boot; Plymouth phase itself is top-only).
+Pattern lock ignores input for ~60 s after failed attempts: the server
+lockout (5 fails → 30 s, doubling) was only surfaced after a submit;
+`PatternView.qml` now shows the countdown from the status reply.
+Fixes in repo; test-card `/duo-init` + hold script update via sudo cp
+pending (hold poll 0.2 s→0.5 s: the duodeck_ready hyprctl loop burned
+~10 s CPU per boot).
