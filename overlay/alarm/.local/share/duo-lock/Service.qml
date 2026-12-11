@@ -542,19 +542,11 @@ Item {
 
     WlSessionLockSurface {
       id: lockSurface
-      property bool bottomScreen: false
-
-      function refreshBottomScreen() {
-        var name = screen ? screen.name : ""
-        bottomScreen = LockBranch.isBottomScreen(name, width, height)
-      }
-
-      Component.onCompleted: {
-        refreshBottomScreen()
-      }
-      onScreenChanged: refreshBottomScreen()
-      onWidthChanged: refreshBottomScreen()
-      onHeightChanged: refreshBottomScreen()
+      // Duo: reactive binding. The imperative refresh could stick
+      // at false when the surface's screen was assigned after
+      // onCompleted (observed 2026-12-12: pattern pad never became
+      // visible on DP-1, password-only unlock).
+      readonly property bool bottomScreen: LockBranch.isBottomScreen(screen ? screen.name : "", width, height)
       // Right-to-left languages read this window mirrored.
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.enabled"; value: Commons.I18n.rightToLeft }
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.childrenInherit"; value: true }
