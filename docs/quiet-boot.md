@@ -376,3 +376,41 @@ Findings from the 21:08 and 22:15/22:40 test-card boots:
   device-timeout retry (see round 6), and the startup cover itself
   launches ~19 s after Hyprland starts (autostart.lua load latency
   on SD); Plymouth's held frame covers that gap visually.
+
+## Boot fixes round 8 (Wi-Fi pd-mapper path, early cover)
+
+Wi-Fi had been silently dead on the test card: pd-mapper read the
+kernel `firmware_class.path` sysfs parameter (empty), failed with
+"Cannot open firmware path: : No such file or directory", and died
+on start-limit; without PD maps ath10k_snoc's QMI handshake never
+completed and wlan0 never appeared (driver bound, zero ath10k
+kernel logs). Firmware actually lives under
+`/usr/lib/firmware/updates/`. Fix: top-level symlinks
+`qcom -> updates/qcom`, `ath10k -> updates/ath10k` (live + image
+overlay) and `duo-fw-path.service` writing
+`/usr/lib/firmware` to the sysfs parameter Before=pd-mapper.
+Verified live 2026-12-12: pd-mapper active, ath10k probes
+(chip_id/firmware lines), wlan0 registers. Note: parallel
+`modprobe ath10k_snoc` before remoteproc-up also breaks the probe
+(wlan0 absent) — the serial order in duo-modem is required; the
+`Before=NetworkManager` ordering was removed from the unit itself
+(an empty drop-in `Before=` does not clear it).
+
+Boot handover black gap: Plymouth quits at Hyprland socket
+existence (~66 s mono) but the startup cover launched at ~98 s
+(autostart.lua load latency) and took ~19 s to load, leaving
+~50 s of black root window. `duo-startup-cover.service` (user
+unit) now launches the cover at graphical-session via a wrapper
+that waits for the Hyprland instance; `launch-shell-cover-guard`
+stops omarchy-launch-shell from starting a second instance while
+the cover socket exists. Graphical target also dropped to ~40 s
+with the modem/NM ordering fix (was 56-61 s).
+
+Cover reveal is now on locked polls alone (the shell's socket
+reveal may never arrive; observed cover held to its 180 s fallback
+and showing over the desktop after unlock), and the fake progress
+bar is Timer-driven at a 10 s curve (the stock Stopwatch freezes
+under reduceMotion; Plymouth usually quits near 95%, pinning the
+bar). Pattern entry works on first tap after the pattern screen
+appears (bottom panel lights ~1-4 s after lock-engage via the
+shell-log fast path; verify ~0.1-4 s cold).
