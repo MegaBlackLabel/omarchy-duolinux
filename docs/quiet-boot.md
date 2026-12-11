@@ -343,3 +343,36 @@ Fixes:
   Restore trigger is lock-engage, not unlock: duodeck maps under the
   lock by design (keyboard on the bottom panel during lock), so the
   panel lights when the lock engages and stays lit after unlock.
+
+## Boot fixes round 7 (lock-at-start retry, pattern visibility, boot speed)
+
+Findings from the 21:08 and 22:15/22:40 test-card boots:
+
+- `duo-lock-at-start`'s 60 s IPC poll budget could expire before the
+  shell finished loading plugins (25-100 s+), leaving the session
+  unlocked. It now polls up to ~150 s and re-sends the lock request
+  until `requested/locked` confirms. (A pattern-client warm-up was
+  tried and reverted: it delayed the lock request by ~24 s.)
+- The pattern pad lives on the BOTTOM screen (`lockSurface.bottomScreen`).
+  Keeping the bottom backlight off until unlock made pattern entry
+  blind; the hold now restores at lock-engage. Hyprland 0.57 socket2
+  has no session-lock event (verified live), and `omarchy-shell lock
+  status` replies lagged 10-40 s during lock setup, so the hold also
+  watches the shell log for `session-locked=true` (fast path,
+  ~1-4 s). Pattern verify itself is fast (80-100 ms warm).
+- Lock wallpaper is WebP; without qt6-imageformats the lock surface
+  painted ~12 s late and notifications showed through. Installed
+  qt6-imageformats (pacman needs `--disable-sandbox` on this kernel).
+- Notifications hid cards while the startup-cover socket exists
+  (`scripts/omarchy/notifications-hold-cover.sh`): bootIntro's
+  startupPending clears at shell-ready, promoting the window above
+  the held cover.
+- Boot speed: critical chain to graphical.target was
+  sysinit→...→duo-modem (15.6 s serial remoteproc+wlan waits,
+  `Before=NetworkManager`)→NetworkManager (21 s)→tailscaled.
+  duo-modem now loads ath10k in parallel with the remoteproc wait
+  (0.2 s polls), and a drop-in clears the `Before=` ordering so NM
+  starts in parallel. Also: mask covers the serial 30 s /boot
+  device-timeout retry (see round 6), and the startup cover itself
+  launches ~19 s after Hyprland starts (autostart.lua load latency
+  on SD); Plymouth's held frame covers that gap visually.
