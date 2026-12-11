@@ -151,3 +151,14 @@ lockout (5 fails → 30 s, doubling) was only surfaced after a submit;
 Fixes in repo; test-card `/duo-init` + hold script update via sudo cp
 pending (hold poll 0.2 s→0.5 s: the duodeck_ready hyprctl loop burned
 ~10 s CPU per boot).
+Follow-up on the same boots (2026-12-11): the both-screens logo after
+Plymouth is Omarchy's `omarchy-startup-cover` (one splash window per
+output while the shell loads; Plymouth's own phase stays top-only with
+the bottom backlight blanked, verified in journal). Post-stage2 script
+`scripts/omarchy/startup-cover-primary-only.sh` restricts the cover to
+DSI-1 (backup `.bak-duo`). The deck also appears briefly before the
+startup lock engages (duodeck autostart maps before duo.lock finishes
+loading on slow boots) — accepted for now, seconds on a warm boot.
+duo-init went structurally silent (stdout to /dev/null always, kmsg at
+priority 3 + boot log file) after two QUIET-detection attempts still
+leaked lines to tty0 on the test card.

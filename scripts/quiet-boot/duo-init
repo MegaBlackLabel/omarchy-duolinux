@@ -2,45 +2,27 @@
 export PATH=/bin
 /bin/busybox --install -s /bin
 mount -t proc proc /proc 2>/dev/null
-# Default quiet: stay silent unless the cmdline was read and has no
-# "quiet" token. (The read is retried: on the 2026-12-11 test-card boot
-# the one-shot read came up empty/failed and duo-init chatter reached
-# the console despite the pattern matching in isolation.)
-QUIET=1
-CMDL=""
-_i=0
-while [ $_i -lt 10 ]; do
-  CMDL=$(cat /proc/cmdline 2>/dev/null)
-  [ -n "$CMDL" ] && break
-  sleep 0.2
-  _i=$((_i + 1))
-done
-if [ -n "$CMDL" ]; then
-  case " $CMDL " in
-    *" quiet "*) ;;
-    *) QUIET=0 ;;
-  esac
-fi
 mount -t sysfs sysfs /sys 2>/dev/null
 mount -t devtmpfs devtmpfs /dev 2>/dev/null
 mkdir -p /dev/pts /dev/shm /run /boot /newroot
 mount -t devpts devpts /dev/pts 2>/dev/null
 mount -t tmpfs tmpfs /run 2>/dev/null
-if [ "$QUIET" = "1" ]; then
-  exec >/dev/null 2>&1
-else
-  exec </dev/tty1 >/dev/tty1 2>&1
-fi
+# Never print to the console: duo-init chatter reached tty0 on the
+# 2026-12-11 test-card boots (the QUIET cmdline detection raced worse
+# than two hardened attempts — pattern/retry both verified correct in
+# isolation, yet the lines still landed). Structural silence instead:
+# stdout/stderr to /dev/null unconditionally; diagnostics go to the
+# journal via kmsg at priority 3 (below the console loglevel of the
+# quiet entry, so never displayed, still imported by journald) and to
+# /boot/duo-boot.log once the boot partition is mounted. The verbose
+# boot entry still shows kernel/systemd output as before.
+exec >/dev/null 2>&1
 
 LOG=/boot/duo-boot.log
 BOOTMOUNTED=0
 L() {
-  m="duo-init: $*"
-  if [ "$QUIET" != "1" ]; then
-    echo "$m"
-    echo "$m" > /dev/kmsg 2>/dev/null
-  fi
-  if [ "$BOOTMOUNTED" = "1" ]; then echo "$m" >> "$LOG" 2>/dev/null; sync; fi
+  printf '<3>duo-init: %s\n' "$*" > /dev/kmsg 2>/dev/null
+  if [ "$BOOTMOUNTED" = "1" ]; then echo "duo-init: $*" >> "$LOG" 2>/dev/null; sync; fi
 }
 
 L "==== start, kernel $(uname -r), pid $$"
