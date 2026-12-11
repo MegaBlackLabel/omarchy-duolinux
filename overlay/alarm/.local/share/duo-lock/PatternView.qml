@@ -368,6 +368,14 @@ Item {
     if (!paintThrottle.running) paintThrottle.start()
   }
 
+  // Opaque background: the lock surface is transparent by default, so
+  // without this the deck (layer shell under the lock) shows through
+  // around the dots.
+  Rectangle {
+    anchors.fill: parent
+    color: Commons.Color.background
+  }
+
   Canvas {
     id: path
     renderStrategy: Canvas.Immediate
