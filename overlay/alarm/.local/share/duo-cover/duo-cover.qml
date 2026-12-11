@@ -126,7 +126,7 @@ ShellRoot {
           layer.enabled: true
           layer.effect: MultiEffect {
             colorization: 1.0
-            colorizeColor: "#79a6ff"
+            colorizationColor: "#79a6ff"
           }
         }
 
