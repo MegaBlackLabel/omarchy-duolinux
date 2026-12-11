@@ -53,6 +53,33 @@ wait_for_duodeck_on_dp1() {
 
 wait_for_dp1
 
+# The deck must not appear before the startup lock engages: on slow
+# boots duodeck maps during Hyprland autostart while duo.lock is still
+# loading, leaving the unlocked desktop (and keyboard) exposed on DP-1
+# for tens of seconds. Wait until the session reports locked (deck then
+# sits under the lock surface; pattern input goes to the lock directly),
+# or until the shell reports no lock requested, or a 90 s timeout.
+wait_for_lock() {
+  local i out
+  for i in $(seq 1 45); do
+    out=$(OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" timeout 5 omarchy-shell lock status 2>/dev/null || true)
+    case "$out" in
+      *'"locked":true'*)
+        log "session locked; starting duodeck"
+        return 0
+        ;;
+      *'"requested":false'*)
+        log "no lock requested; starting duodeck"
+        return 0
+        ;;
+    esac
+    sleep 2
+  done
+  log "timeout waiting for session lock; starting duodeck anyway"
+}
+
+wait_for_lock
+
 # Prefer the persistent user unit (Restart=always). Fall back to systemd-run.
 UNIT_SRC="${HOME}/.config/systemd/user/duodeck.service"
 if [ -f "$UNIT_SRC" ]; then
