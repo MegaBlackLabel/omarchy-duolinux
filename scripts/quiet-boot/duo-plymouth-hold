@@ -216,6 +216,7 @@ log_and_exit() {
         # quit (not --retain-splash): the proven handover path.
         printf '\033[H\033[2J' > /dev/tty1 2>/dev/null || true
         /usr/bin/plymouth quit 2>/dev/null || true
+        logger -t duo-plymouth-hold "plymouth quit sent (${reason})" 2>/dev/null || true
         # Plymouth must go first (Hyprland's DRM backend fails otherwise).
         # The bottom panel stays dark via assert_bottom_bl_off in the
         # lock phase below; duodeck maps under the lock before unlock,

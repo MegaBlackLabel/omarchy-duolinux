@@ -191,8 +191,13 @@ if "duoElapsed" not in s:
     )
 rep(
     "const t = clock.elapsedTime / 25  // Duo: slow curve for the long lock hold",
-    "const t = root.duoElapsed / 25  // Duo: Timer-driven (Stopwatch freezes under reduceMotion)",
+    "const t = root.duoElapsed / 10  // Duo: Timer-driven (Stopwatch freezes under reduceMotion)",
     "timer progress",
+)
+rep(
+    "const t = root.duoElapsed / 25  // Duo: Timer-driven (Stopwatch freezes under reduceMotion)",
+    "const t = root.duoElapsed / 10  // Duo: Timer-driven (Stopwatch freezes under reduceMotion)",
+    "timer progress 10s",
 )
 
 # 11. Reveal on locked polls alone: the shell's socket reveal may
