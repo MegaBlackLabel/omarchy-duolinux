@@ -114,6 +114,57 @@ rep(
     "lock poll",
 )
 
+# 6. Cap the fake-progress start lower: Plymouth usually quits near
+#    95%, which pinned the bar at its final width for the whole hold.
+rep(
+    "readonly property real startProgress: Math.min(Math.max(Number(splashBar) || 0, 0), 0.95)",
+    "readonly property real startProgress: Math.min(Math.max(Number(splashBar) || 0, 0), 0.5)  // Duo: cap lower so the bar visibly extends",
+    "progress cap",
+)
+
+# 7. Count consecutive locked polls (props may already exist from v2).
+if "duoLockedPolls" not in s:
+    rep(
+        "  property bool duoRevealPending: false\n",
+        "  property bool duoRevealPending: false\n"
+        "  property int duoLockedPolls: 0\n",
+        "polls prop",
+    )
+
+# 8. Reveal only after two consecutive locked polls (~2-4 s after the
+#    lock engages), so the lock surface has painted before the cover
+#    (and the notifications under it) can show through.
+_locked_new = (
+    '        if (text.includes(\'"locked":true\')) {\n'
+    "          root.duoLocked = true;\n"
+    "          root.duoLockedPolls++;\n"
+    "          if (root.duoRevealPending && root.duoLockedPolls >= 2) reveal.start();\n"
+    "        }"
+)
+rep(
+    '        if (text.includes(\'"locked":true\')) {  // Duo: locked only, not requested\n'
+    "          root.duoLocked = true;\n"
+    "          if (root.duoRevealPending) reveal.start();\n"
+    "        }",
+    _locked_new,
+    "two-poll reveal",
+)
+rep(
+    '        if (text.includes(\'"locked":true\')) {\n'
+    "          root.duoLocked = true;\n"
+    "          if (root.duoRevealPending) reveal.start();\n"
+    "        }",
+    _locked_new,
+    "two-poll reveal",
+)
+
+# 9. Socket reveal obeys the same two-poll rule.
+rep(
+    "            if (root.duoLocked) reveal.start();\n",
+    "            if (root.duoLocked && root.duoLockedPolls >= 2) reveal.start();\n",
+    "socket two-poll",
+)
+
 open(p, "w").write(s)
 print("patched:", ", ".join(changed) if changed else "nothing to do")
 PY
