@@ -325,15 +325,21 @@ start), while the stock startup cover reveals at shell-ready or 10 s.
 Fixes:
 
 - `scripts/omarchy/startup-cover-hold-lock.sh`: defer the cover reveal
-  until `omarchy-shell lock status` reports requested/locked (180 s
-  fallback for duo.nolock recovery boots). Backup:
-  `startup-cover.qml.bak-duo-lockhold`.
+  until `omarchy-shell lock status` reports the session locked (180 s
+  fallback for duo.nolock recovery boots). Locked-only, not merely
+  requested: revealing on request exposed the notifications sitting
+  under the cover during the ~0.7 s screen-stabilizing window. Also
+  slows the fake progress curve (stock saturates at 95% in ~2 s).
+  Backup: `startup-cover.qml.bak-duo-lockhold`.
 - `/boot` fstab `x-systemd.device-timeout=10s` → `30s` (build script and
   specs updated): coldplug needs ~8 s to create the by-label symlink, so
   10 s timed out, failed the mount, and the retry + fsck delayed the
   Plymouth paint by ~3.5 s.
-- `duo-plymouth-hold` v4: lock polling needs WAYLAND_DISPLAY +
+- `duo-plymouth-hold` v5: lock polling needs WAYLAND_DISPLAY +
   HYPRLAND_INSTANCE_SIGNATURE in its env to reach the shell IPC from the
   root-started unit, and `requested:false` only counts as unlocked after
   a lock request was actually seen (or a 240 s grace) — otherwise the
   hold restored the backlight one poll before the startup lock engaged.
+  Restore trigger is lock-engage, not unlock: duodeck maps under the
+  lock by design (keyboard on the bottom panel during lock), so the
+  panel lights when the lock engages and stays lit after unlock.

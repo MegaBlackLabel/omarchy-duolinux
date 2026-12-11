@@ -7,10 +7,12 @@ RUNTIME_DIR="/run/user/1000"
 ALARM_USER="alarm"
 POLL_INTERVAL="0.2"
 TIMEOUT=180
-# Lock phase: keep the bottom panel dark until the session unlocks.
-# The startup lock can sit for a long time, so this cap is generous;
-# the force-restore timer skips while this unit is active, and the
-# EXIT/TERM trap below restores the backlight if the unit is stopped.
+# Lock phase: keep the bottom panel dark through the splash and the
+# startup cover. Restore the backlight as soon as the startup lock
+# engages (duodeck maps under the lock by design — keyboard on the
+# bottom panel during lock) or the session proves unlocked. The
+# force-restore timer skips while this unit is active, and the
+# EXIT/TERM trap restores if the unit is stopped.
 LOCK_TIMEOUT=3600
 BL_DEVICE="/sys/class/backlight/serial0-0"
 
@@ -125,17 +127,19 @@ lock_status() {
     esac
 }
 
-# Keep the deck dark while the session is locked; restore the bottom
-# backlight only once unlocked. Two traps:
+# Keep the deck dark through splash + startup cover; light the
+# bottom panel once the startup lock engages (duodeck sits under
+# the lock surface there by design) or the session is unlocked.
+# Traps:
 #  - Failures before the shell has ever answered do not count (it
 #    starts late in boot; counting them exited the hold early).
 #  - "unlocked" (requested:false) before the startup lock has ever
 #    been requested is not an unlock — it is the pre-lock window.
 #    Accept it only after a lock request was seen, or after a long
 #    grace period (systems with the startup lock disabled).
-# Once a lock cycle was seen, a bounded failure streak restores
+# Once any lock state was seen, a bounded failure streak restores
 # rather than stranding a dark panel if the shell dies.
-wait_for_unlock() {
+wait_for_lock_light() {
     local reason="$1" fails=0 seen=0 saw_request=0 state
     SECONDS=0
     while :; do
@@ -146,6 +150,9 @@ wait_for_unlock() {
                 seen=1
                 saw_request=1
                 fails=0
+                restore_bottom_bl
+                logger -t duo-plymouth-hold "exiting: ${reason} (locked)" 2>/dev/null || true
+                exit 0
                 ;;
             unlocked)
                 seen=1
@@ -200,10 +207,9 @@ log_and_exit() {
             sleep 0.2
         done
     fi
-    # Do not light the deck yet: the startup lock engages around the
-    # same time duodeck maps, and the bottom panel must stay dark
-    # until unlock (restoring here lit it for the whole lock period).
-    wait_for_unlock "$reason"
+    # Keep the deck dark through the cover; light it when the startup
+    # lock engages (deck keyboard under the lock) or on unlock paths.
+    wait_for_lock_light "$reason"
 }
 
 SECONDS=0
