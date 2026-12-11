@@ -1,0 +1,12 @@
+[Unit]
+Description=Duo firmware_class path for pd-mapper (WCN3990 Wi-Fi)
+Before=pd-mapper.service
+Wants=pd-mapper.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo /usr/lib/firmware > /sys/module/firmware_class/parameters/path'
+
+[Install]
+WantedBy=multi-user.target
