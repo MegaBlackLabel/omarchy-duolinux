@@ -215,7 +215,7 @@ Item {
   // the user confirms there.
   Process {
     id: resetRequestProc
-    command: ["touch", Quickshell.env("HOME") + "/.local/state/duodeck/reset-alert.request"]
+    command: ["sh", "-c", "mkdir -p \"$HOME/.local/state/duodeck\" && touch \"$HOME/.local/state/duodeck/reset-alert.request\""]
   }
 
 
@@ -781,6 +781,7 @@ Item {
           onClicked: {
             resetRequestProc.running = true
             root.actionText = "Confirm the reset on the bottom screen."
+            root.closeRequested()
           }
         }
       }
