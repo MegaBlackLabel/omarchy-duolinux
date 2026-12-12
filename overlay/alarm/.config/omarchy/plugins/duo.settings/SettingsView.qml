@@ -315,17 +315,17 @@ Item {
     anchors.top: parent.top
     anchors.topMargin: 76
     anchors.horizontalCenter: parent.horizontalCenter
-    width: 880
+    width: 1160
     spacing: 8
 
     // ---- Main view: summaries + pattern pad ----
     Row {
       width: parent.width
-      spacing: 32
+      spacing: 40
       visible: root.view === "main"
 
       Column {
-        width: 340
+        width: 430
         spacing: 12
 
         Text {
@@ -343,7 +343,7 @@ Item {
         SummaryRow { label: "Screensaver"; value: root.idleScreensaver + "s" }
 
         Rectangle {
-          width: 340
+          width: 430
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -375,7 +375,7 @@ Item {
         SummaryRow { label: "Mode"; value: root.govMode }
 
         Rectangle {
-          width: 340
+          width: 430
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -399,7 +399,7 @@ Item {
         Item { width: 1; height: 12 }
 
         Rectangle {
-          width: 340
+          width: 430
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -435,7 +435,7 @@ Item {
       }
 
       Column {
-        width: 508
+        width: 690
         spacing: 8
 
         Item { width: 1; height: 56 }
@@ -529,7 +529,7 @@ Item {
     // ---- Lock details view ----
     Column {
       anchors.horizontalCenter: parent.horizontalCenter
-      width: 460
+      width: 640
       spacing: 14
       visible: root.view === "details"
 
@@ -576,7 +576,7 @@ Item {
     // ---- Power view ----
     Column {
       anchors.horizontalCenter: parent.horizontalCenter
-      width: 460
+      width: 640
       spacing: 14
       visible: root.view === "power"
 
@@ -662,7 +662,7 @@ Item {
     // ---- Factory reset view (separate screen, danger-red button) ----
     Column {
       anchors.horizontalCenter: parent.horizontalCenter
-      width: 520
+      width: 640
       spacing: 14
       visible: root.view === "reset"
 
