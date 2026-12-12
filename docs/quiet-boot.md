@@ -462,12 +462,21 @@ Best state so far on the test card — do not churn without new evidence:
   (residual gap ~28-36 s while Hyprland's backend initializes).
   Progress bar Timer-driven, ~95% by reveal. Notifications hidden
   while the cover socket exists (fail-closed gate).
-- Lock engage detected ~1-3 s (shell-log marker); bottom panel lights
-  at engage; deck layer ready ~14-20 s after engage (before typical
-  unlock). Pattern pad visible and responsive on first tap after
-  the lock screen appears (owner-confirmed 2026-12-12); login
-  completes a few seconds after pattern verify (secure/PAM latency
-  varies 0.2-15 s by boot load).
+- Lock engage detected ~1-4 s (shell-log marker); bottom panel lights
+  at engage. Deck starts at autostart (no lock gate; invisible under
+  the backlight-off hold, layer ready before engage, so it is simply
+  there at unlock). Pattern pad on DP-1: bottomScreen is imperative
+  with engage-time + retry-until-screen-assigned refresh (a reactive
+  binding stuck false — WlSessionLockSurface screen/size are
+  non-bindable — and the plain imperative version raced screen
+  assignment; both left the pad invisible on some boots, forcing
+  password entry while deck raw-touch keys strayed into the
+  password field). Pattern client pre-spawns at shell load.
+  Login completes a few seconds after pattern verify (secure/PAM
+  latency varies 0.2-36 s by boot load; input itself is not gated
+  on secure). Stale "Wrong attempts" subtext comes from the pattern
+  daemon's persisted prev_fails counter and clears on the next
+  successful pattern unlock.
 - Wi-Fi registers every boot (pd-mapper + fw_path service +
   firmware symlinks); MBL-WIFI autoconnect on.
 
