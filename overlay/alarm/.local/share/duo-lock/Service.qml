@@ -525,7 +525,7 @@ Item {
       root.logEvent("session-locked=" + locked)
 
       if (locked) {
-        lockSurface.refreshBottomScreen()
+        lockSurface.refreshBottomScreen(50)
         root.pendingSessionLock = false
         sessionLockStabilizeTimer.stop()
         pendingSessionLockTimer.stop()
@@ -545,15 +545,20 @@ Item {
       id: lockSurface
       property bool bottomScreen: false
 
-      function refreshBottomScreen() {
+      function refreshBottomScreen(retries) {
         var name = screen ? screen.name : ""
         bottomScreen = LockBranch.isBottomScreen(name, width, height)
+        console.log("[duo-lock] refreshBottomScreen name=" + name + " w=" + width + " h=" + height + " bottom=" + bottomScreen)
+        if (!screen && retries > 0) {
+          var next = retries - 1;
+          Qt.callLater(function() { lockSurface.refreshBottomScreen(next); });
+        }
       }
 
-      Component.onCompleted: refreshBottomScreen()
-      onScreenChanged: refreshBottomScreen()
-      onWidthChanged: refreshBottomScreen()
-      onHeightChanged: refreshBottomScreen()
+      Component.onCompleted: refreshBottomScreen(50)
+      onScreenChanged: refreshBottomScreen(50)
+      onWidthChanged: refreshBottomScreen(50)
+      onHeightChanged: refreshBottomScreen(50)
       // Right-to-left languages read this window mirrored.
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.enabled"; value: Commons.I18n.rightToLeft }
       Binding { target: lockSurface.contentItem; property: "LayoutMirroring.childrenInherit"; value: true }
