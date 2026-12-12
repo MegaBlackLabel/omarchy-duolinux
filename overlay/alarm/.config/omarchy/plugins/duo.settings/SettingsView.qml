@@ -115,7 +115,6 @@ Item {
     spacing: 4
 
     Text {
-      width: 340
       textFormat: Text.PlainText
       text: stepperRoot.label
       color: Commons.Color.lock.text
@@ -192,7 +191,6 @@ Item {
     spacing: 12
 
     Text {
-      width: 260
       height: 34
       verticalAlignment: Text.AlignVCenter
       textFormat: Text.PlainText
@@ -233,7 +231,6 @@ Item {
     spacing: 10
 
     Text {
-      width: 170
       textFormat: Text.PlainText
       text: summaryRoot.label
       color: Commons.Color.lock.text
@@ -318,17 +315,17 @@ Item {
     anchors.top: parent.top
     anchors.topMargin: 76
     anchors.horizontalCenter: parent.horizontalCenter
-    width: 760
+    width: 880
     spacing: 8
 
     // ---- Main view: summaries + pattern pad ----
     Row {
       width: parent.width
-      spacing: 28
+      spacing: 32
       visible: root.view === "main"
 
       Column {
-        width: 300
+        width: 340
         spacing: 12
 
         Text {
@@ -346,7 +343,7 @@ Item {
         SummaryRow { label: "Screensaver"; value: root.idleScreensaver + "s" }
 
         Rectangle {
-          width: 300
+          width: 340
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -378,7 +375,7 @@ Item {
         SummaryRow { label: "Mode"; value: root.govMode }
 
         Rectangle {
-          width: 300
+          width: 340
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -402,7 +399,7 @@ Item {
         Item { width: 1; height: 12 }
 
         Rectangle {
-          width: 300
+          width: 340
           height: 46
           radius: 10
           color: Commons.Color.lock.background
@@ -438,8 +435,10 @@ Item {
       }
 
       Column {
-        width: 432
+        width: 508
         spacing: 8
+
+        Item { width: 1; height: 56 }
 
         Text {
           anchors.horizontalCenter: parent.horizontalCenter
