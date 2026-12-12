@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -233,10 +234,6 @@ Item {
     onTriggered: root.resetArmed = false
   }
 
-  MouseArea {
-    anchors.fill: parent
-    onClicked: root.closeRequested()
-  }
 
   component StepperRow: Column {
     id: stepperRoot
@@ -261,7 +258,7 @@ Item {
 
       Rectangle {
         width: 48
-        height: 38
+        height: 48
         radius: 10
         color: Commons.Color.lock.background
         border.width: 1
@@ -282,8 +279,8 @@ Item {
       }
 
       Text {
-        width: 80
-        height: 38
+        width: 110
+        height: 48
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText
@@ -295,7 +292,7 @@ Item {
 
       Rectangle {
         width: 48
-        height: 38
+        height: 48
         radius: 10
         color: Commons.Color.lock.background
         border.width: 1
@@ -421,66 +418,98 @@ Item {
     }
   }
 
-  Row {
+  Rectangle {
     anchors.top: parent.top
     anchors.topMargin: 92
     anchors.horizontalCenter: parent.horizontalCenter
-    spacing: 12
+    width: 1160
+    height: 72
+    radius: 14
+    color: Commons.Color.lock.background
+    border.width: 1
+    border.color: Commons.Color.muted
 
-    Repeater {
-      model: [
-        { v: "lock", icon: "icons/lock.svg" },
-        { v: "pattern", icon: "icons/grid-3x3.svg" },
-        { v: "performance", icon: "icons/gauge.svg" },
-        { v: "reset", icon: "icons/trash-2.svg" },
-        { v: "shortcuts", icon: "icons/layout-grid.svg" },
-        { v: "buttons", icon: "icons/gamepad-2.svg" },
-      ]
-      delegate: Rectangle {
-        required property var modelData
-        width: 76
-        height: 56
-        radius: 12
-        color: root.view === modelData.v ? Commons.Color.accent : Commons.Color.lock.background
-        border.width: 1
-        border.color: Commons.Color.muted
-        Image {
-          id: tabIcon
-          anchors.centerIn: parent
-          width: 40
-          height: 40
-          source: modelData.icon
-          visible: false
-        }
-        MultiEffect {
-          anchors.fill: tabIcon
-          source: tabIcon
-          colorization: 1.0
-          colorizationColor: root.view === modelData.v ? "#ffffff" : Commons.Color.lock.text
-        }
-        MouseArea {
-          anchors.fill: parent
-          onClicked: root.view = modelData.v
+    Row {
+      anchors.fill: parent
+      spacing: 0
+
+      Repeater {
+        model: [
+          { v: "lock", icon: "icons/lock.svg" },
+          { v: "pattern", icon: "icons/grid-3x3.svg" },
+          { v: "performance", icon: "icons/gauge.svg" },
+          { v: "reset", icon: "icons/trash-2.svg" },
+          { v: "shortcuts", icon: "icons/layout-grid.svg" },
+          { v: "buttons", icon: "icons/gamepad-2.svg" },
+        ]
+        delegate: Rectangle {
+          required property var modelData
+          width: parent.width / 6
+          height: parent.height
+          color: "transparent"
+          Image {
+            id: tabIcon
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -4
+            width: 44
+            height: 44
+            source: modelData.icon
+            visible: false
+          }
+          MultiEffect {
+            anchors.fill: tabIcon
+            source: tabIcon
+            colorization: 1.0
+            colorizationColor: root.view === modelData.v ? Commons.Color.accent : Commons.Color.lock.text
+          }
+          Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 6
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 64
+            height: 4
+            radius: 2
+            color: Commons.Color.accent
+            visible: root.view === modelData.v
+          }
+          MouseArea {
+            anchors.fill: parent
+            onClicked: root.view = modelData.v
+          }
         }
       }
     }
   }
 
   Column {
-    anchors.centerIn: parent
+    anchors.top: parent.top
+    anchors.topMargin: 176
+    anchors.horizontalCenter: parent.horizontalCenter
     width: 1200
     spacing: 8
 
     // ---- Main view: summaries + pattern pad ----
     Row {
-      width: parent.width
+      anchors.horizontalCenter: parent.horizontalCenter
       spacing: 40
       visible: root.view === "lock" || root.view === "pattern"
 
-      Column {
+      Flickable {
         width: 540
+        height: 640
         visible: root.view === "lock"
-        spacing: 12
+        contentHeight: lockCol.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {
+          policy: ScrollBar.AlwaysOn
+          width: 14
+        }
+
+        Column {
+          id: lockCol
+          width: parent.width - 20
+          spacing: 12
 
         Text {
           textFormat: Text.PlainText
@@ -548,6 +577,7 @@ Item {
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
         }
+      }
       }
 
       Column {
@@ -654,7 +684,7 @@ Item {
 
       Rectangle {
         width: parent.width
-        height: 44
+        height: 52
         radius: 10
         color: root.govMode === "performance" ? Commons.Color.accent : Commons.Color.lock.background
         border.width: 1
@@ -676,7 +706,7 @@ Item {
 
       Rectangle {
         width: parent.width
-        height: 44
+        height: 52
         radius: 10
         color: root.govMode === "balanced" ? Commons.Color.accent : Commons.Color.lock.background
         border.width: 1
@@ -698,7 +728,7 @@ Item {
 
       Rectangle {
         width: parent.width
-        height: 44
+        height: 52
         radius: 10
         color: root.govMode === "powersave" ? Commons.Color.accent : Commons.Color.lock.background
         border.width: 1
@@ -748,12 +778,13 @@ Item {
 
       Rectangle {
         width: parent.width
-        height: 104
+        height: warnText.implicitHeight + 28
         radius: 10
         color: Commons.Color.lock.background
         border.width: 2
         border.color: Commons.Color.lock.borderError
         Text {
+          id: warnText
           anchors.fill: parent
           anchors.margins: 12
           wrapMode: Text.Wrap
@@ -831,6 +862,10 @@ Item {
         contentHeight: appsCol.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {
+          policy: ScrollBar.AsNeeded
+          width: 14
+        }
 
         Column {
           id: appsCol
@@ -841,10 +876,38 @@ Item {
             model: root.appRows
             delegate: Row {
               required property var modelData
+              property bool pinned: root.pinnedIds.indexOf(modelData.id) >= 0
               width: 1160
               height: 56
               spacing: 14
 
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 48
+                height: 48
+                radius: 10
+                color: pinned ? Commons.Color.accent : Commons.Color.lock.background
+                border.width: 1
+                border.color: Commons.Color.muted
+                Image {
+                  id: pinIcon
+                  anchors.centerIn: parent
+                  width: 26
+                  height: 26
+                  source: pinned ? "icons/pin.svg" : "icons/pin-off.svg"
+                  visible: false
+                }
+                MultiEffect {
+                  anchors.fill: pinIcon
+                  source: pinIcon
+                  colorization: 1.0
+                  colorizationColor: pinned ? "#ffffff" : Commons.Color.lock.text
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  onClicked: root.togglePin(modelData.id)
+                }
+              }
               Image {
                 id: appIconImg
                 width: 40
@@ -874,28 +937,6 @@ Item {
                 font.family: Style.font.family
                 font.pixelSize: Style.font.heading
                 elide: Text.ElideRight
-              }
-              Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 150
-                height: 40
-                radius: 10
-                color: root.pinnedIds.indexOf(modelData.id) >= 0 ? Commons.Color.accent : Commons.Color.lock.background
-                border.width: 1
-                border.color: Commons.Color.muted
-                Text {
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: root.pinnedIds.indexOf(modelData.id) >= 0 ? "Pinned" : "Pin"
-                  color: Commons.Color.lock.text
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.heading
-                  font.bold: true
-                }
-                MouseArea {
-                  anchors.fill: parent
-                  onClicked: root.togglePin(modelData.id)
-                }
               }
             }
           }
@@ -950,6 +991,10 @@ Item {
         contentHeight: btnCol.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {
+          policy: ScrollBar.AsNeeded
+          width: 14
+        }
 
         Column {
           id: btnCol
@@ -996,7 +1041,7 @@ Item {
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 140
-                height: 40
+                height: 48
                 radius: 10
                 color: root.btnSelected === modelData ? Commons.Color.accent : Commons.Color.lock.background
                 border.width: 1
