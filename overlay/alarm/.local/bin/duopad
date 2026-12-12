@@ -183,16 +183,53 @@ class Keyboard:
             self.release(name)
 
 
+def hypr_instance(entries):
+    # Instance dirs under /run/user/<uid>/hypr look like <hash>_<a>_<b>;
+    # stale dirs survive restarts, so pick the newest matching entry.
+    best = None
+    for name, mtime in entries:
+        if name.count("_") >= 2 and (best is None or mtime > best[1]):
+            best = (name, mtime)
+    return best[0] if best else None
+
+
+def service_env(base, instance):
+    env = dict(base)
+    if not env.get("HYPRLAND_INSTANCE_SIGNATURE") and instance:
+        env["HYPRLAND_INSTANCE_SIGNATURE"] = instance
+    env.setdefault("OMARCHY_PATH", "/usr/share/omarchy")
+    return env
+
+
+def subprocess_env():
+    # The systemd user service env lacks HYPRLAND_INSTANCE_SIGNATURE and
+    # OMARCHY_PATH (uwsm sets them only for session children), which made
+    # hyprctl/omarchy-shell fail silently. Discover them at runtime.
+    entries = []
+    hypr_dir = f"/run/user/{os.getuid()}/hypr"
+    try:
+        for name in os.listdir(hypr_dir):
+            path = os.path.join(hypr_dir, name)
+            if os.path.isdir(path):
+                entries.append((name, os.stat(path).st_mtime))
+    except OSError:
+        pass
+    return service_env(os.environ, hypr_instance(entries))
+
+
 def run(cmd):
     try:
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=subprocess_env()
+        )
     except OSError as error:
         print("duopad: command failed:", error, file=sys.stderr)
+
 
 def notifications_open():
     try:
         out = subprocess.run(
-            ["hyprctl", "layers"], capture_output=True, text=True, timeout=3
+            ["hyprctl", "layers"], capture_output=True, text=True, timeout=3, env=subprocess_env()
         ).stdout
         return "omarchy-notifications" in out
     except Exception:
@@ -222,6 +259,14 @@ def selftest():
             for group in groups:
                 for name in group:
                     assert name in KEYS, name
+    assert hypr_instance([("abc_1_2", 1.0), ("def_3_4", 2.0)]) == "def_3_4"
+    assert hypr_instance([("plain", 9.0)]) is None
+    assert hypr_instance([]) is None
+    env = service_env({}, "abc_1_2")
+    assert env["HYPRLAND_INSTANCE_SIGNATURE"] == "abc_1_2"
+    assert env["OMARCHY_PATH"] == "/usr/share/omarchy"
+    env = service_env({"HYPRLAND_INSTANCE_SIGNATURE": "keep", "OMARCHY_PATH": "/x"}, "abc_1_2")
+    assert env["HYPRLAND_INSTANCE_SIGNATURE"] == "keep" and env["OMARCHY_PATH"] == "/x"
     print("duopad: selftest ok")
 
 
