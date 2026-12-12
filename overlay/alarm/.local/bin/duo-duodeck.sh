@@ -34,7 +34,7 @@ wait_for_dp1() {
 
 wait_for_duodeck_on_dp1() {
   local i line
-  for i in $(seq 1 25); do
+  for i in $(seq 1 150); do
     line=$(hyprctl layers 2>/dev/null | awk '
       /^Monitor / { mon=$2; sub(/:$/, "", mon) }
       /namespace: duodeck/ && mon == "DP-1" { print; found=1; exit }
@@ -53,43 +53,12 @@ wait_for_duodeck_on_dp1() {
 
 wait_for_dp1
 
-# The deck must not appear before the startup lock engages: on slow
-# boots duodeck maps during Hyprland autostart while duo.lock is still
-# loading, leaving the unlocked desktop (and keyboard) exposed on DP-1
-# for tens of seconds (the duo-plymouth-hold backlight stays off until
-# lock-engage, which also hides an early-mapped deck). Detect engage
-# via the shell log marker (IPC status replies lagged 10-40 s during
-# lock setup); fall back to status polls. The no-lock exit is delayed
-# 30 s so a startup-lock request in flight is not raced.
-wait_for_lock() {
-  local i out logf
-  for i in $(seq 1 240); do
-    logf=$(ls -t "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/quickshell/by-id/*/log.qslog 2>/dev/null | head -n 1)
-    if [ -n "$logf" ] && grep -qE "omarchy lock .*session-locked=true" "$logf" 2>/dev/null; then
-      log "session locked (shell log); starting duodeck"
-      return 0
-    fi
-    if (( i % 8 == 0 )); then
-      out=$(OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}" timeout 3 omarchy-shell lock status 2>/dev/null || true)
-      case "$out" in
-        *'"locked":true'*)
-          log "session locked; starting duodeck"
-          return 0
-          ;;
-        *'"requested":false'*)
-          if (( i >= 60 )); then
-            log "no lock requested; starting duodeck"
-            return 0
-          fi
-          ;;
-      esac
-    fi
-    sleep 0.5
-  done
-  log "timeout waiting for session lock; starting duodeck anyway"
-}
-
-wait_for_lock
+# Start the deck immediately (no lock gate): GPU init takes 15-40 s
+# under boot load, and gating on lock-engage left the deck missing
+# for tens of seconds after unlock (watchdog recovered it eventually).
+# Pre-engage the deck is invisible anyway: duo-plymouth-hold keeps
+# the bottom backlight off until lock-engage, and the lock surface
+# covers the deck layer after engage.
 
 # Prefer the persistent user unit (Restart=always). Fall back to systemd-run.
 UNIT_SRC="${HOME}/.config/systemd/user/duodeck.service"
