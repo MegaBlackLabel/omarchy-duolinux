@@ -56,7 +56,7 @@ EV_KEY, EV_SYN = 1, 0
 PLAIN = {
     "UP": ("hold", ["UP"]), "DOWN": ("hold", ["DOWN"]),
     "LEFT": ("hold", ["LEFT"]), "RIGHT": ("hold", ["RIGHT"]),
-    "B": ("hold", ["BACKSPACE"]),
+    "B": ("tap_or_hold", (["ESC"], ["BACKSPACE"])),
     "A": ("tap", ["ENTER"]), "X": ("tap", ["TAB"]), "Y": ("tap", ["SPACE"]),
     "START": ("tap", ["ESC"]), "SELECT": ("tap", ["META", "K"]),
     "BACK": ("tap", ["ALT", "LEFT"]),
@@ -197,15 +197,21 @@ def selftest():
     assert layer_for(True, True) == "workspace"
     assert action_for("window", "A") == ("tap", ["META", "SPACE"])
     assert action_for("plain", "BACK") == ("tap", ["ALT", "LEFT"])
-    assert action_for("plain", "B") == ("hold", ["BACKSPACE"])
+    assert action_for("plain", "B") == ("tap_or_hold", (["ESC"], ["BACKSPACE"]))
     assert action_for("move", "LEFT") == ("tap", ["META", "SHIFT", "LEFT"])
     assert action_for("workspace", "RIGHT") == ("tap", ["META", "TAB"])
     assert action_for("plain", "L2")[1] == ["META", "SHIFT", "TAB"]
     for table in TABLES.values():
         for kind, payload in table.values():
-            assert kind in ("tap", "hold", "cmd", "log")
-            if kind in ("tap", "hold"):
-                for name in payload:
+            assert kind in ("tap", "hold", "cmd", "log", "tap_or_hold")
+            if kind == "tap_or_hold":
+                groups = payload
+            elif kind in ("tap", "hold"):
+                groups = (payload,)
+            else:
+                groups = ()
+            for group in groups:
+                for name in group:
                     assert name in KEYS, name
     print("duopad: selftest ok")
 
@@ -222,6 +228,7 @@ def main():
     size = struct.calcsize("llHHi")
     pressed = set()
     held_action = {}
+    taphold = {}
     l1 = r1 = False
     fd = None
     while True:
@@ -287,10 +294,25 @@ def main():
                     held_action[name] = payload
                 elif action_kind == "cmd":
                     run(payload)
+                elif action_kind == "tap_or_hold":
+                    taphold[name] = (time.monotonic(), payload[0], payload[1])
                 elif action_kind == "log":
                     print("duopad:", payload, file=sys.stderr)
             elif value == 0:
                 pressed.discard(name)
+                if name in taphold:
+                    down_ts, tap_keys, hold_keys = taphold.pop(name)
+                    held = time.monotonic() - down_ts
+                    if held < 0.25:
+                        keyboard.tap(tap_keys)
+                    else:
+                        # Emulate the held Backspace (compositor autorepeat):
+                        # physical hold already elapsed, count it down now.
+                        for key in hold_keys:
+                            keyboard.press(key)
+                        time.sleep(min(held - 0.25, 2.0))
+                        for key in reversed(hold_keys):
+                            keyboard.release(key)
                 for key in reversed(held_action.pop(name, [])):
                     keyboard.release(key)
 
