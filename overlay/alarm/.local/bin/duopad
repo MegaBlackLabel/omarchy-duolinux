@@ -22,6 +22,7 @@ is logged instead.
 """
 import fcntl
 import os
+import json
 import select
 import struct
 import subprocess
@@ -100,6 +101,7 @@ WORKSPACE = {
 }
 
 TABLES = {"plain": PLAIN, "window": WINDOW, "move": MOVE, "workspace": WORKSPACE}
+BUILTIN_TABLES = {layer: dict(table) for layer, table in TABLES.items()}
 
 # duodeck watches this file for the legend on the deck's screen.
 LAYER_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "duopad.layer")
@@ -232,6 +234,80 @@ def stick_norm(value, extent=STICK_EXTENT):
     return (1.0 if n > 0 else -1.0) * (m ** 1.5)
 
 
+def parse_action(action):
+    # [kind, payload] from buttons.json -> (kind, payload) or None.
+    if not (isinstance(action, list) and len(action) == 2):
+        return None
+    kind, payload = action
+    if kind in ("tap", "hold"):
+        if (
+            isinstance(payload, list)
+            and payload
+            and all(isinstance(k, str) and k in KEYS for k in payload)
+        ):
+            return (kind, list(payload))
+        return None
+    if kind == "cmd":
+        if (
+            isinstance(payload, list)
+            and payload
+            and all(isinstance(a, str) for a in payload)
+        ):
+            return (kind, list(payload))
+        return None
+    if kind == "log":
+        return (kind, payload) if isinstance(payload, str) else None
+    return None
+
+
+def merge_tables(base, override):
+    # Built-in TABLES with validated user overrides applied. Returns
+    # (tables, errors); invalid entries are dropped and reported.
+    tables = {layer: dict(table) for layer, table in base.items()}
+    errors = []
+    if not isinstance(override, dict):
+        return tables, ["buttons override is not an object"]
+    for layer, buttons in override.items():
+        if layer not in tables:
+            errors.append(f"unknown layer {layer!r}")
+            continue
+        if not isinstance(buttons, dict):
+            errors.append(f"{layer}: not an object")
+            continue
+        for btn, action in buttons.items():
+            if btn not in BTNS:
+                errors.append(f"{layer}.{btn}: unknown button")
+                continue
+            parsed = parse_action(action)
+            if parsed is None:
+                errors.append(f"{layer}.{btn}: invalid action {action!r}")
+                continue
+            tables[layer][btn] = parsed
+    return tables, errors
+
+
+BUTTONS_FILE = os.path.join(
+    os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+    "duopad",
+    "buttons.json",
+)
+
+
+def load_tables(path=BUTTONS_FILE):
+    # Effective tables: built-ins plus validated buttons.json overrides.
+    # Returns (tables, mtime); missing/unreadable file means built-ins.
+    try:
+        with open(path) as handle:
+            override = json.load(handle)
+        mtime = os.stat(path).st_mtime
+    except (OSError, ValueError):
+        return BUILTIN_TABLES, 0.0
+    tables, errors = merge_tables(BUILTIN_TABLES, override)
+    for err in errors:
+        print("duopad: buttons override:", err, file=sys.stderr)
+    return tables, mtime
+
+
 def hypr_instance(entries):
     # Instance dirs under /run/user/<uid>/hypr look like <hash>_<a>_<b>;
     # stale dirs survive restarts, so pick the newest matching entry.
@@ -296,6 +372,21 @@ def selftest():
             for group in groups:
                 for name in group:
                     assert name in KEYS, name
+    merged, errors = merge_tables(TABLES, {"plain": {"B": ["tap", ["ENTER"]]}})
+    assert merged["plain"]["B"] == ("tap", ["ENTER"])
+    assert TABLES["plain"]["B"] == ("hold", ["BACKSPACE"])
+    assert errors == []
+    merged, errors = merge_tables(
+        TABLES,
+        {"plain": {"B": ["tap", ["NOPE"]], "ZZZ": ["tap", ["ENTER"]]},
+         "bogus": {"A": ["tap", ["ENTER"]]}}
+    )
+    assert merged["plain"]["B"] == ("hold", ["BACKSPACE"])
+    assert "ZZZ" not in merged["plain"]
+    assert "bogus" not in merged
+    assert len(errors) == 3
+    merged, errors = merge_tables(TABLES, {"move": {"Y": ["cmd", ["hyprctl", "eval", "x"]]}})
+    assert merged["move"]["Y"] == ("cmd", ["hyprctl", "eval", "x"])
     assert hypr_instance([("abc_1_2", 1.0), ("def_3_4", 2.0)]) == "def_3_4"
     assert hypr_instance([("plain", 9.0)]) is None
     assert hypr_instance([]) is None
@@ -313,6 +404,7 @@ def selftest():
 
 
 def main():
+    global TABLES
     if "--selftest" in sys.argv:
         selftest()
         return
@@ -320,6 +412,7 @@ def main():
     if "--device" in sys.argv:
         explicit = sys.argv[sys.argv.index("--device") + 1]
     keyboard = Keyboard()
+    TABLES, buttons_mtime = load_tables()
     write_layer("plain")
     size = struct.calcsize("llHHi")
     pressed = set()
@@ -329,6 +422,13 @@ def main():
     last_tick = time.monotonic()
     fd = None
     while True:
+        try:
+            if os.stat(BUTTONS_FILE).st_mtime != buttons_mtime:
+                TABLES, buttons_mtime = load_tables()
+                print("duopad: buttons override reloaded", file=sys.stderr)
+        except OSError:
+            if buttons_mtime:
+                TABLES, buttons_mtime = load_tables()
         if fd is None:
             try:
                 fd = os.open(find_gamepad(explicit), os.O_RDONLY)

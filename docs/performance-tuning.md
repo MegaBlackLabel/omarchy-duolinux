@@ -129,3 +129,20 @@ Now duopad implements the stick itself as a relative mouse:
 Verified by cursorpos sampling: held deflection moves at a steady rate,
 release leaves the cursor where it is (no snap-back). Rollback: remove
 the udev rule + reboot, restore duopad from git.
+
+## Duo Settings tab redesign (2026-12-12, later)
+
+`SettingsView.qml` restructured into icon-only tabs (Lucide picked from
+lucide.dev, bundled as SVGs in the plugin's `icons/` dir, tinted via
+`MultiEffect`): Lock (summaries + detail controls inline), Pattern Lock
+(pattern pad), Performance (governor), Factory Reset, Shortcuts
+(`DesktopEntries` catalog + pin toggles via `duo-pins-config`, shared
+`pinned.toml`), Button Settings (per-layer hardware-key editor via
+`duo-buttons-config` writing `~/.config/duopad/buttons.json`; duopad
+reloads live on mtime change — preset catalog in the helper, no combo
+capture in v1). Deck gear now opens Duo Settings
+(`duo-settings toggle` IPC); the `omarchy_shell` default switched to
+`qs ipc --pid $(pgrep -x quickshell)` after dead QS instance registry
+entries broke `-p` config selection (all `{shell}` commands benefit).
+The deck `+` picker sheet was removed entirely (pinned tiles remain;
+pinning is Settings-only now).

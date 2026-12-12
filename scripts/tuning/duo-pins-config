@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""duo-pins-config — shared pin list for the deck tiles and Duo Settings.
+
+Usage:
+  duo-pins-config get           -> JSON array of pinned ids
+  duo-pins-config toggle <id>   -> updated JSON array (prints even on no-op)
+
+File: ~/.config/omarchy-duodeck/pinned.toml
+Format mirrors duodeck-core render_pinned: apps = ["id1", "id2"]
+Cap mirrors duodeck-core MAX_PINNED (6). Ids are desktop-file stems
+plus synthetic "builtin:terminal" / "builtin:agent".
+"""
+import json
+import os
+import sys
+
+MAX_PINNED = 6
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+PIN_FILE = os.path.join(CONFIG_HOME, "omarchy-duodeck", "pinned.toml")
+
+
+def parse(text):
+    try:
+        import tomllib
+    except ImportError:
+        tomllib = None
+    if tomllib is not None:
+        try:
+            data = tomllib.loads(text)
+            apps = data.get("apps", [])
+            return [a for a in apps if isinstance(a, str)] if isinstance(apps, list) else []
+        except Exception:
+            return []
+    # Fallback: extract quoted strings from the apps = [...] line.
+    import re
+
+    m = re.search(r"apps\s*=\s*\[(.*?)\]", text, re.S)
+    if not m:
+        return []
+    return re.findall(r'"([^"]*)"', m.group(1))
+
+
+def read_ids():
+    try:
+        with open(PIN_FILE) as handle:
+            return parse(handle.read())
+    except OSError:
+        return []
+
+
+def write_ids(ids):
+    os.makedirs(os.path.dirname(PIN_FILE), exist_ok=True)
+    tmp = PIN_FILE + ".tmp"
+    with open(tmp, "w") as handle:
+        handle.write("apps = [%s]\n" % ", ".join(json.dumps(i) for i in ids))
+    os.replace(tmp, PIN_FILE)
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "get"
+    if cmd == "get":
+        print(json.dumps(read_ids()))
+        return 0
+    if cmd == "toggle":
+        if len(argv) != 3 or not argv[2]:
+            print("usage: duo-pins-config toggle <id>", file=sys.stderr)
+            return 2
+        app_id = argv[2]
+        ids = read_ids()
+        if app_id in ids:
+            ids.remove(app_id)
+        elif len(ids) < MAX_PINNED:
+            ids.append(app_id)
+        write_ids(ids)
+        print(json.dumps(ids))
+        return 0
+    print(f"unknown command {cmd!r}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

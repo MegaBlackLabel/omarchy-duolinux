@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""duo-buttons-config — validated editor for duopad's buttons.json.
+
+Usage:
+  duo-buttons-config get                      -> effective tables JSON
+  duo-buttons-config catalog                  -> preset actions JSON
+  duo-buttons-config set <layer> <BTN> <preset>
+  duo-buttons-config reset <layer> <BTN>
+  duo-buttons-config reset-all
+
+Override file: ~/.config/duopad/buttons.json
+  {"plain": {"B": ["tap", ["ENTER"]]}}
+duopad watches its mtime and reloads live. HOME/L1/R1 are hardcoded
+modifiers in duopad and cannot be remapped here.
+"""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+BUTTONS_FILE = os.path.join(CONFIG_HOME, "duopad", "buttons.json")
+MODIFIER_BTNS = {"HOME", "L1", "R1"}
+
+CATALOG = [
+    {"name": "Backspace (hold)", "kind": "hold", "payload": ["BACKSPACE"]},
+    {"name": "Enter", "kind": "tap", "payload": ["ENTER"]},
+    {"name": "Escape", "kind": "tap", "payload": ["ESC"]},
+    {"name": "Tab", "kind": "tap", "payload": ["TAB"]},
+    {"name": "Shift+Tab", "kind": "tap", "payload": ["SHIFT", "TAB"]},
+    {"name": "Space", "kind": "tap", "payload": ["SPACE"]},
+    {"name": "Back (Alt+Left)", "kind": "tap", "payload": ["ALT", "LEFT"]},
+    {"name": "Up (hold)", "kind": "hold", "payload": ["UP"]},
+    {"name": "Down (hold)", "kind": "hold", "payload": ["DOWN"]},
+    {"name": "Left (hold)", "kind": "hold", "payload": ["LEFT"]},
+    {"name": "Right (hold)", "kind": "hold", "payload": ["RIGHT"]},
+    {"name": "Close window (Super+W)", "kind": "tap", "payload": ["META", "W"]},
+    {"name": "Menu (Super+Space)", "kind": "tap", "payload": ["META", "SPACE"]},
+    {"name": "Fullscreen (Super+F)", "kind": "tap", "payload": ["META", "F"]},
+    {"name": "Split (Super+J)", "kind": "tap", "payload": ["META", "J"]},
+    {"name": "Layout (Super+L)", "kind": "tap", "payload": ["META", "L"]},
+    {"name": "Key sheet (Super+K)", "kind": "tap", "payload": ["META", "K"]},
+    {"name": "Bar (Super+Shift+Space)", "kind": "tap", "payload": ["META", "SHIFT", "SPACE"]},
+    {"name": "Prev workspace (Super+Shift+Tab)", "kind": "tap", "payload": ["META", "SHIFT", "TAB"]},
+    {"name": "Next workspace (Super+Tab)", "kind": "tap", "payload": ["META", "TAB"]},
+    {"name": "Shrink (Super+-)", "kind": "tap", "payload": ["META", "MINUS"]},
+    {"name": "Grow (Super+=)", "kind": "tap", "payload": ["META", "EQUAL"]},
+    {"name": "Next wallpaper", "kind": "cmd", "payload": ["omarchy-theme-bg-next"]},
+    {"name": "None (no action)", "kind": "log", "payload": "cleared by owner"},
+]
+
+
+def load_duopad():
+    path = os.path.join(HERE, "duopad")
+    loader = importlib.machinery.SourceFileLoader("duopad", path)
+    spec = importlib.util.spec_from_loader("duopad", loader)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def read_override():
+    try:
+        with open(BUTTONS_FILE) as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_override(data):
+    os.makedirs(os.path.dirname(BUTTONS_FILE), exist_ok=True)
+    tmp = BUTTONS_FILE + ".tmp"
+    with open(tmp, "w") as handle:
+        json.dump(data, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    os.replace(tmp, BUTTONS_FILE)
+
+
+def effective():
+    mod = load_duopad()
+    tables, _mtime = mod.load_tables()
+    override = read_override()
+    out = {}
+    for layer, table in tables.items():
+        out[layer] = {}
+        for btn in sorted(mod.BTNS):
+            if btn in MODIFIER_BTNS:
+                continue
+            overridden = btn in override.get(layer, {})
+            action = table.get(btn)
+            out[layer][btn] = {
+                "action": list(action) if action else None,
+                "override": overridden,
+            }
+    return out
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "get"
+    if cmd == "get":
+        print(json.dumps(effective()))
+        return 0
+    if cmd == "catalog":
+        print(json.dumps(CATALOG))
+        return 0
+    if cmd in ("set", "reset"):
+        want = 5 if cmd == "set" else 4
+        if len(argv) != want:
+            suffix = " <preset>" if cmd == "set" else ""
+            print(f"usage: duo-buttons-config {cmd} <layer> <BTN>{suffix}", file=sys.stderr)
+            return 2
+        layer, btn = argv[2], argv[3]
+        value = argv[4] if cmd == "set" else None
+        mod = load_duopad()
+        if layer not in mod.TABLES:
+            print(f"unknown layer {layer!r}", file=sys.stderr)
+            return 1
+        if btn not in mod.BTNS or btn in MODIFIER_BTNS:
+            print(f"button {btn!r} is not remappable", file=sys.stderr)
+            return 1
+        data = read_override()
+        if cmd == "set":
+            preset = next((p for p in CATALOG if p["name"] == value), None)
+            if preset is None:
+                print(f"unknown preset {value!r}", file=sys.stderr)
+                return 1
+            entry = [preset["kind"], preset["payload"]]
+            if mod.parse_action(entry) is None:
+                print(f"preset {value!r} failed validation", file=sys.stderr)
+                return 1
+            data.setdefault(layer, {})[btn] = entry
+        else:
+            if layer in data:
+                data[layer].pop(btn, None)
+                if not data[layer]:
+                    del data[layer]
+        write_override(data)
+        print("ok")
+        return 0
+    if cmd == "reset-all":
+        try:
+            os.remove(BUTTONS_FILE)
+        except OSError:
+            pass
+        print("ok")
+        return 0
+    print(f"unknown command {cmd!r}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
