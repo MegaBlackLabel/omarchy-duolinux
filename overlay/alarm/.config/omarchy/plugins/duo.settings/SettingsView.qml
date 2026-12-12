@@ -21,7 +21,6 @@ Item {
   property bool btnStopSilent: false
   property bool pinsStopSilent: false
   property int changeStep: 1
-  property bool resetArmed: false
   property var pinnedIds: []
   property var appRows: []
   property var btnData: ({})
@@ -211,27 +210,12 @@ Item {
     }
   }
 
+  // Ask the deck (GPUI) to show its factory-reset confirmation Alert.
+  // The deck polls this flag file and runs duo-factory-reset itself after
+  // the user confirms there.
   Process {
-    id: resetProc
-    command: [Quickshell.env("HOME") + "/.local/bin/duo-factory-reset", "--settings", "--yes"]
-    stdout: SplitParser {
-      onRead: function (line) { root.actionText = line }
-    }
-    onExited: function (exitCode) {
-      root.resetArmed = false
-      if (exitCode === 0) {
-        root.actionText = "Done. Next lock asks for a new pattern."
-        root.reloadCfg()
-      } else {
-        root.actionText = "Factory reset failed (" + exitCode + ")"
-      }
-    }
-  }
-
-  Timer {
-    id: armTimer
-    interval: 5000
-    onTriggered: root.resetArmed = false
+    id: resetRequestProc
+    command: ["touch", Quickshell.env("HOME") + "/.local/state/duodeck/reset-alert.request"]
   }
 
 
@@ -777,39 +761,17 @@ Item {
       }
 
       Rectangle {
-        width: parent.width
-        height: warnText.implicitHeight + 28
-        radius: 10
-        color: Commons.Color.lock.background
-        border.width: 2
-        border.color: Commons.Color.lock.borderError
-        Text {
-          id: warnText
-          anchors.fill: parent
-          anchors.margins: 12
-          wrapMode: Text.Wrap
-          verticalAlignment: Text.AlignVCenter
-          textFormat: Text.PlainText
-          text: "Warning: after reset, the next lock will let anyone holding the device set a new pattern. Only reset when you are sure."
-          color: Commons.Color.lock.textError
-          font.family: Style.font.family
-          font.pixelSize: Style.font.heading
-          font.bold: true
-        }
-      }
-
-      Rectangle {
         width: 380
         height: 52
         radius: 10
         anchors.horizontalCenter: parent.horizontalCenter
-        color: root.resetArmed ? Commons.Color.lock.borderError : Commons.Color.lock.background
+        color: Commons.Color.lock.background
         border.width: 2
         border.color: Commons.Color.lock.borderError
         Text {
           anchors.centerIn: parent
-          text: root.resetArmed ? "Tap again to confirm reset" : "Reset lock settings & pattern"
-          color: root.resetArmed ? "#ffffff" : Commons.Color.lock.textError
+          text: "Reset lock settings & pattern"
+          color: Commons.Color.lock.textError
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
           font.bold: true
@@ -817,12 +779,8 @@ Item {
         MouseArea {
           anchors.fill: parent
           onClicked: {
-            if (!root.resetArmed) {
-              root.resetArmed = true
-              armTimer.restart()
-            } else {
-              resetProc.running = true
-            }
+            resetRequestProc.running = true
+            root.actionText = "Confirm the reset on the bottom screen."
           }
         }
       }
