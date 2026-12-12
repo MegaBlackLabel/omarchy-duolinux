@@ -1,0 +1,5 @@
+# Duo Lite: duopad reads the gamepad directly and implements the left
+# stick as a relative mouse; keep libinput from also emulating an
+# absolute pointer from the same stick (cursor snap-back on release).
+# Buttons unaffected (duopad reads evdev directly).
+KERNEL=="event*", ATTRS{name}=="Retroid Pocket Duo Lite Gamepad", ENV{LIBINPUT_IGNORE_DEVICE}="1"

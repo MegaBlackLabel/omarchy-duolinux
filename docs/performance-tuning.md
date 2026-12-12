@@ -102,3 +102,30 @@ after fix: +23 ticks/6s (vs +11 pre-change baseline at scale 1.6).
   `daemon-reload`, reboot.
 - Repo sources: `scripts/tuning/` (install script, units, helpers),
   overlay mirrors under `overlay/alarm/`.
+
+## Stick mouse (duopad relative pointer, 2026-12-12)
+
+The left stick used to move the cursor via libinput's absolute joystick
+emulation: deflection mapped to screen position, so releasing the stick
+snapped the cursor back to screen center, and movement felt instant/fast.
+Now duopad implements the stick itself as a relative mouse:
+
+- duopad reads `ABS_X/Y` (±850) from event6, applies deadzone (0.15) and
+  an expo curve (`stick_norm`), emits `REL_X/Y` at up to
+  `STICK_MAX_SPEED` (520px/s nominal; ~640px/s measured with Hyprland's
+  default accel) on a **separate** uinput pointer device
+  (`duopad-pointer`). A combined key+rel uinput device is classified
+  keyboard-only by udev/libinput (REL motion goes nowhere), and udev
+  tags a mouse only when `BTN_LEFT` exists — both bits are set on the
+  pointer device (never emitted).
+- `/etc/udev/rules.d/99-duo-ignore-gamepad.rules`
+  (`LIBINPUT_IGNORE_DEVICE=1` for the gamepad) stops Hyprland/libinput
+  from also emulating an absolute pointer from the same stick.
+  `hl.device({disabled})` did not remove the device on this image
+  (and an `enabled=false` attempt produced a config-error overlay);
+  the udev rule is the reliable switch. Buttons are unaffected
+  (duopad reads evdev directly).
+
+Verified by cursorpos sampling: held deflection moves at a steady rate,
+release leaves the cursor where it is (no snap-back). Rollback: remove
+the udev rule + reboot, restore duopad from git.
