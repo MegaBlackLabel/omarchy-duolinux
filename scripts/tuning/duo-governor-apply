@@ -1,0 +1,39 @@
+#!/bin/sh
+# duo-governor-apply [performance|balanced|powersave]
+# Applies the mode from ~/.local/state/omarchy/governor-mode (or $1) to all
+# cpufreq policies and the Adreno devfreq governor. Runs as root via
+# duo-governor.service (boot + duo-governor-config restart).
+set -u
+
+mode=${1:-}
+if [ -z "$mode" ]; then
+  mode=$(cat /home/alarm/.local/state/omarchy/governor-mode 2>/dev/null)
+fi
+case "$mode" in
+  performance | balanced | powersave) ;;
+  *) mode=performance ;;
+esac
+
+case "$mode" in
+  performance) cpu=performance; gpu=performance ;;
+  balanced) cpu=schedutil; gpu=simple_ondemand ;;
+  powersave) cpu=powersave; gpu=powersave ;;
+esac
+
+for p in /sys/devices/system/cpu/cpufreq/policy*; do
+  if [ -w "$p/scaling_governor" ]; then
+    echo "$cpu" >"$p/scaling_governor" 2>/dev/null || true
+  fi
+done
+for d in /sys/class/devfreq/*.gpu; do
+  if [ -w "$d/governor" ]; then
+    echo "$gpu" >"$d/governor" 2>/dev/null || true
+  fi
+done
+
+# Verify policy0 actually took the mode (no silent masking).
+actual=$(cat /sys/devices/system/cpu/cpufreq/policy0/scaling_governor 2>/dev/null)
+if [ "$actual" != "$cpu" ]; then
+  echo "duo-governor-apply: policy0 governor is '$actual', want '$cpu'" >&2
+  exit 1
+fi

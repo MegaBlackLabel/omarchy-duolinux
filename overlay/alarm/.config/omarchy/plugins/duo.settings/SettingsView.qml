@@ -14,6 +14,8 @@ Item {
   property bool patternInvisible: false
   property int idleLock: 300
   property int idleScreensaver: 150
+  property string govMode: "performance"
+  property bool govStopSilent: false
   property int changeStep: 1
   property bool resetArmed: false
   property string actionText: ""
@@ -33,9 +35,19 @@ Item {
 
   function setKey(key, value) { runCfg(["set", key, String(value)]) }
   function reloadCfg() { runCfg(["get"]) }
+  function reloadGov() {
+    if (govProc.running) { root.govStopSilent = true; govProc.running = false }
+    govProc.command = [Quickshell.env("HOME") + "/.local/bin/duo-governor-config", "get"]
+    govProc.running = true
+  }
+  function setGov(mode) {
+    if (govProc.running) { root.govStopSilent = true; govProc.running = false }
+    govProc.command = [Quickshell.env("HOME") + "/.local/bin/duo-governor-config", "set", mode]
+    govProc.running = true
+  }
 
-  onVisibleChanged: if (visible) reloadCfg()
-  Component.onCompleted: reloadCfg()
+  onVisibleChanged: if (visible) { reloadCfg(); reloadGov() }
+  Component.onCompleted: { reloadCfg(); reloadGov() }
 
   Process {
     id: cfgProc
@@ -47,6 +59,20 @@ Item {
     }
     onExited: function (exitCode) {
       if (exitCode !== 0) root.actionText = "duo-lock-config failed (" + exitCode + ")"
+    }
+  }
+  Process {
+    id: govProc
+    stdinEnabled: false
+    stdout: SplitParser {
+      onRead: function (line) {
+        var m = line.trim()
+        if (m === "performance" || m === "balanced" || m === "powersave") root.govMode = m
+      }
+    }
+    onExited: function (exitCode) {
+      if (root.govStopSilent) root.govStopSilent = false
+      else if (exitCode !== 0) root.actionText = "duo-governor-config failed (" + exitCode + ")"
     }
   }
 
@@ -257,7 +283,7 @@ Item {
     anchors.topMargin: 20
     anchors.horizontalCenter: parent.horizontalCenter
     textFormat: Text.PlainText
-    text: root.view === "details" ? "Lock Details" : (root.view === "reset" ? "Factory Reset" : "Duo Settings")
+    text: root.view === "details" ? "Lock Details" : (root.view === "reset" ? "Factory Reset" : (root.view === "power" ? "Power Mode" : "Duo Settings"))
     color: Commons.Color.lock.text
     font.family: Style.font.family
     font.pixelSize: Math.round(Style.font.heading * 1.7)
@@ -337,6 +363,39 @@ Item {
           MouseArea {
             anchors.fill: parent
             onClicked: root.view = "details"
+          }
+        }
+
+        Text {
+          textFormat: Text.PlainText
+          text: "Power"
+          color: Commons.Color.lock.placeholder
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+
+        SummaryRow { label: "Mode"; value: root.govMode }
+
+        Rectangle {
+          width: 300
+          height: 46
+          radius: 10
+          color: Commons.Color.lock.background
+          border.width: 1
+          border.color: Commons.Color.muted
+          Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: "Power mode ›"
+            color: Commons.Color.lock.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.heading
+            font.bold: true
+          }
+          MouseArea {
+            anchors.fill: parent
+            onClicked: root.view = "power"
           }
         }
 
@@ -512,6 +571,92 @@ Item {
         opacity: 0.7
         font.family: Style.font.family
         font.pixelSize: Style.font.heading
+      }
+    }
+
+    // ---- Power view ----
+    Column {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 460
+      spacing: 14
+      visible: root.view === "power"
+
+      SummaryRow { label: "Mode"; value: root.govMode }
+
+      Rectangle {
+        width: parent.width
+        height: 44
+        radius: 10
+        color: root.govMode === "performance" ? Commons.Color.accent : Commons.Color.lock.background
+        border.width: 1
+        border.color: Commons.Color.muted
+        Text {
+          anchors.centerIn: parent
+          textFormat: Text.PlainText
+          text: "Performance"
+          color: Commons.Color.lock.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+        MouseArea {
+          anchors.fill: parent
+          onClicked: root.setGov("performance")
+        }
+      }
+
+      Rectangle {
+        width: parent.width
+        height: 44
+        radius: 10
+        color: root.govMode === "balanced" ? Commons.Color.accent : Commons.Color.lock.background
+        border.width: 1
+        border.color: Commons.Color.muted
+        Text {
+          anchors.centerIn: parent
+          textFormat: Text.PlainText
+          text: "Balanced"
+          color: Commons.Color.lock.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+        MouseArea {
+          anchors.fill: parent
+          onClicked: root.setGov("balanced")
+        }
+      }
+
+      Rectangle {
+        width: parent.width
+        height: 44
+        radius: 10
+        color: root.govMode === "powersave" ? Commons.Color.accent : Commons.Color.lock.background
+        border.width: 1
+        border.color: Commons.Color.muted
+        Text {
+          anchors.centerIn: parent
+          textFormat: Text.PlainText
+          text: "Powersave"
+          color: Commons.Color.lock.text
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
+          font.bold: true
+        }
+        MouseArea {
+          anchors.fill: parent
+          onClicked: root.setGov("powersave")
+        }
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        text: "Changes save immediately. Performance is applied at boot by default."
+        color: Commons.Color.lock.text
+        opacity: 0.7
+        font.family: Style.font.family
+        font.pixelSize: Style.font.heading
+        font.bold: true
       }
     }
 

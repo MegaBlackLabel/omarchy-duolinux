@@ -1,0 +1,32 @@
+#!/bin/sh
+# duo-governor-config get | set <mode>
+# User-side state file for duo-governor.service (root applies it on restart).
+set -u
+
+STATE="$HOME/.local/state/omarchy/governor-mode"
+
+case "${1:-get}" in
+  get)
+    cat "$STATE" 2>/dev/null || echo performance
+    ;;
+  set)
+    case "${2:-}" in
+      performance | balanced | powersave) ;;
+      *)
+        echo "bad mode: ${2:-}" >&2
+        exit 1
+        ;;
+    esac
+    mkdir -p "$(dirname "$STATE")"
+    printf '%s\n' "$2" >"$STATE"
+    if ! systemctl restart duo-governor.service 2>/dev/null; then
+      echo "duo-governor-config: service restart failed (polkit rule?)" >&2
+      exit 1
+    fi
+    echo "$2"
+    ;;
+  *)
+    echo "usage: duo-governor-config get|set <performance|balanced|powersave>" >&2
+    exit 1
+    ;;
+esac

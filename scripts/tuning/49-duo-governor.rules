@@ -1,0 +1,14 @@
+// Duo governor: let alarm restart duo-governor.service without a prompt.
+// The Settings UI writes the mode state file and calls
+// `systemctl restart`; the oneshot applier (root) then sets CPU/GPU
+// governors. Note: this grants any manage-units verb on this one unit
+// (single-user device; acceptable tradeoff).
+polkit.addRule(function (action, subject) {
+    if (
+        action.id === "org.freedesktop.systemd1.manage-units" &&
+        subject.user === "alarm" &&
+        action.lookup("unit") === "duo-governor.service"
+    ) {
+        return polkit.Result.YES;
+    }
+});

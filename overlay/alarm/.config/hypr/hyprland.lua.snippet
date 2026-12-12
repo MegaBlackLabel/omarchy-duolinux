@@ -17,3 +17,11 @@ hl.config({
     enabled = false,
   },
 })
+
+-- Duo Lite tuning: window shadows off (extra full-res pass per window on
+-- the fill-bound Adreno 610; blur/animations already off above).
+hl.config({
+  decoration = {
+    shadow = { enabled = false },
+  },
+})

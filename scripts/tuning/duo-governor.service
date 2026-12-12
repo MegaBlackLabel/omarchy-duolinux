@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply Duo CPU/GPU governor from the duo.settings power mode
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/duo-governor-apply
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
