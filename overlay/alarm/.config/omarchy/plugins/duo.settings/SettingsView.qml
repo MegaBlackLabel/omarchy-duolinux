@@ -17,6 +17,8 @@ Item {
   property int idleScreensaver: 150
   property string govMode: "performance"
   property bool govStopSilent: false
+  property bool btnStopSilent: false
+  property bool pinsStopSilent: false
   property int changeStep: 1
   property bool resetArmed: false
   property var pinnedIds: []
@@ -54,12 +56,12 @@ Item {
     govProc.running = true
   }
   function reloadPins() {
-    if (pinsProc.running) pinsProc.running = false
+    if (pinsProc.running) { root.pinsStopSilent = true; pinsProc.running = false }
     pinsProc.command = [Quickshell.env("HOME") + "/.local/bin/duo-pins-config", "get"]
     pinsProc.running = true
   }
   function togglePin(id) {
-    if (pinsProc.running) pinsProc.running = false
+    if (pinsProc.running) { root.pinsStopSilent = true; pinsProc.running = false }
     pinsProc.command = [Quickshell.env("HOME") + "/.local/bin/duo-pins-config", "toggle", id]
     pinsProc.running = true
   }
@@ -85,7 +87,7 @@ Item {
     root.appRows = rows
   }
   function reloadButtons() {
-    if (btnGetProc.running) btnGetProc.running = false
+    if (btnGetProc.running) { root.btnStopSilent = true; btnGetProc.running = false }
     btnGetProc.command = [Quickshell.env("HOME") + "/.local/bin/duo-buttons-config", "get"]
     btnGetProc.running = true
   }
@@ -166,7 +168,8 @@ Item {
       }
     }
     onExited: function (exitCode) {
-      if (exitCode !== 0) root.actionText = "duo-pins-config failed (" + exitCode + ")"
+      if (root.pinsStopSilent) root.pinsStopSilent = false
+      else if (exitCode !== 0) root.actionText = "duo-pins-config failed (" + exitCode + ")"
     }
   }
 
@@ -179,7 +182,8 @@ Item {
       }
     }
     onExited: function (exitCode) {
-      if (exitCode !== 0) root.actionText = "duo-buttons-config failed (" + exitCode + ")"
+      if (root.btnStopSilent) root.btnStopSilent = false
+      else if (exitCode !== 0) root.actionText = "duo-buttons-config failed (" + exitCode + ")"
     }
   }
 
