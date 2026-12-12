@@ -189,6 +189,15 @@ def run(cmd):
     except OSError as error:
         print("duopad: command failed:", error, file=sys.stderr)
 
+def notifications_open():
+    try:
+        out = subprocess.run(
+            ["hyprctl", "layers"], capture_output=True, text=True, timeout=3
+        ).stdout
+        return "omarchy-notifications" in out
+    except Exception:
+        return False
+
 
 def selftest():
     assert layer_for(False, False) == "plain"
@@ -304,7 +313,10 @@ def main():
                     down_ts, tap_keys, hold_keys = taphold.pop(name)
                     held = time.monotonic() - down_ts
                     if held < 0.25:
-                        keyboard.tap(tap_keys)
+                        if tap_keys == ["ESC"] and notifications_open():
+                            run(["omarchy-shell", "notifications", "dismissAll"])
+                        else:
+                            keyboard.tap(tap_keys)
                     else:
                         # Emulate the held Backspace (compositor autorepeat):
                         # physical hold already elapsed, count it down now.
