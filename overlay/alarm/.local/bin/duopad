@@ -314,7 +314,7 @@ def main():
                     held = time.monotonic() - down_ts
                     if held < 0.25:
                         if tap_keys == ["ESC"] and notifications_open():
-                            run(["omarchy-shell", "notifications", "dismissAll"])
+                            run(["omarchy-shell", "notifications", "dismissOne"])
                         else:
                             keyboard.tap(tap_keys)
                     else:
