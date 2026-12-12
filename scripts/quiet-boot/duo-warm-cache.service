@@ -1,0 +1,14 @@
+[Unit]
+Description=Duo boot cache warm (Hyprland/quickshell/QML on SD)
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=180
+ExecStart=/bin/sh -c 'for b in /usr/bin/Hyprland /usr/bin/quickshell /usr/bin/uwsm /bin/login /usr/bin/dbus-broker /usr/lib/systemd/systemd /usr/bin/fcitx5 /usr/bin/wireplumber /usr/bin/pipewire; do cat "$b" >/dev/null 2>&1; ldd "$b" 2>/dev/null | awk "/=>/{print \$3}" | sort -u | while read f; do cat "$f" >/dev/null 2>&1; done; done; find /usr/lib/qt6/qml /usr/share/omarchy/shell -name "*.so" -o -name "*.qml" 2>/dev/null | head -3000 | xargs cat >/dev/null 2>&1; for m in /usr/lib/security/pam_unix.so /usr/lib/security/pam_systemd.so; do [ -f "$m" ] && cat "$m" >/dev/null 2>&1; done; cat "$HOME/.local/share/duo-cover/duo-cover.qml" >/dev/null 2>&1; true'
+
+[Install]
+WantedBy=multi-user.target

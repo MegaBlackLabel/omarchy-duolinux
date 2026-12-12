@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Duo Lite hardware report 90s after boot (bootspeed)
+
+[Timer]
+OnBootSec=90s
+Unit=duo-diag.service
+
+[Install]
+WantedBy=timers.target

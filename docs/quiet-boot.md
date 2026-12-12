@@ -495,3 +495,64 @@ Live device likely has the same pd-mapper/Wi-Fi death (Tailscale
 offline); fix via USB with machine-id identity check before any
 sudo work (both devices share gadget IP 10.55.0.1 depending on
 which is plugged into zx01).
+
+## Boot speedup round (2026-12-12, bootspeed)
+
+Measured on the test card (machine-id `20c6350160fe4c68af8a2ec846f0e4df`),
+one boot before vs one boot after; SD cold-cache variance is large
+(kernel phase alone swung 7.192s → 5.390s), so treat single-boot mono
+deltas as indicative, not exact.
+
+| Metric | Before | After |
+|---|---|---|
+| `systemd-analyze time` total | 1min 40.110s | 30.194s |
+| `wayland-wm-env` (uwsm preloader) blame | 11.139s | 1.924s |
+| Preloader silence (start → first output) | 40.57→50.91 (10.3s) | 54.87→56.01 (1.1s) |
+| Hyprland welcome (mono) | 56.25s | 60.00s |
+| Plymouth quit / logo-off (mono) | 56.73s | 60.46s |
+| Login session opened (mono) | 30.57s | 30.98s |
+
+The preloader's own work was always ~1s (warm run 1.65s); the 10s was
+cold-start contention at mono 40–51 (fcitx5/wireplumber/pipewire/uwsm
+all cold-loading from SD in parallel). Login shell profile is innocent
+(`bash -lc` ≈100ms warm; `~/.bashrc` is 10 lines). The logo-off mono
+regressed on this single after-boot because the user-manager ramp
+took 21s instead of 7s (boot-to-boot variance); perceived boot also
+gains the loader change below, which is pre-kernel and invisible to
+mono timestamps.
+
+Changes (apply/rollback scripts in `scripts/bootspeed/`):
+
+- `duo-warm-cache.service`: read session-critical binaries
+  (`uwsm`, `login`, `dbus-broker`, `systemd`, `fcitx5`, `wireplumber`,
+  `pipewire`, plus `pam_unix.so`/`pam_systemd.so`) in the existing
+  `ldd` loop before the QML bulk read. Repo copies:
+  `scripts/quiet-boot/duo-warm-cache.service` and
+  `image-build/overlay/etc/systemd/system/duo-warm-cache.service`.
+- `duo-diag.service`: dropped `ExecStartPre=sleep 30` and `[Install]`;
+  new `duo-diag.timer` (`OnBootSec=90s`) triggers it. This removes
+  diag from the measured boot path (userspace total above) and its
+  SD/FAT activity from the session-start window.
+- `/boot/loader/loader.conf`: `timeout 5` → `timeout 1` (~4s perceived).
+
+Not changed: `duo-modem.service` still gates `graphical.target`
+(8.19s on the chain, graphical at 24.796s userspace) — the
+getty/user-session path already bypasses it, so deferring it would
+not move the desktop. `duo-alsa-route` (44s blame after) polls
+`omarchy-shell shell ping` by design; left alone.
+
+Backups: device `/var/backups/omarchy-duolinux/bootspeed-20261212-174126/`
+plus pre-change snapshot `~/bootspeed-snap-20261212-165343/` in the
+alarm home. Rollback: `bash ~/rollback-bootspeed.sh [backup-dir]`
+(device) or `scripts/bootspeed/rollback-bootspeed.sh` (repo).
+
+Deployed hashes (test card, 2026-12-12 bootspeed boot):
+
+    duo-warm-cache.service     32a9ac17 (scripts/quiet-boot + image overlay)
+    duo-diag.service           1b77949f (sleep30/Install removed)
+    duo-diag.timer             3aca7def (OnBootSec=90s)
+    loader.conf                timeout 1 (was 5)
+
+Post-boot checks: 0 failed units (system + user), duodeck layer
+mapped on DP-1, wlan0 UP with MBL-WIFI connected, duo-diag.timer
+fired at boot+90s.
