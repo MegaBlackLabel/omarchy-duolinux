@@ -781,7 +781,6 @@ Item {
           onClicked: {
             resetRequestProc.running = true
             root.actionText = "Confirm the reset on the bottom screen."
-            root.closeRequested()
           }
         }
       }
