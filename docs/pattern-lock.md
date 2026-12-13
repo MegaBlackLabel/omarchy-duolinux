@@ -50,9 +50,9 @@ flowchart LR
     `recovery` と `lockReason`（manual/idle）を出す。ロックの抑制自体は
     `duo-lock-at-start` 側のみで、Service のバッジは表示専用
   - 上画面（DSI-1）の `LockView` に時計・日付・バッテリー残量・ロック理由を表示
-  - 設定とパターン変更はロック画面からは行わず、解除後のデスクトップ設定
-    パネル `duo.settings`（service プラグイン、IPC `duo-settings toggle`）から行う。
-    パネルは `duo-lock-config` CLI 経由で `lock.conf` / `shell.json` の idle を
+  - 設定とパターン変更はロック画面からは行わず、解除後の duodeck 内 GPUI 設定
+    （下画面の歯車ボタン）から行う（旧 QML プラグイン `duo.settings` は 2026-12-13 撤去）。
+    設定画面は `duo-lock-config` CLI 経由で `lock.conf` / `shell.json` の idle を
     編集し、パターン変更は daemon の `change` op（現パターン必須）を呼ぶ
   - `duo.nolock=1` または `/var/lib/duo/debug` は表示専用に検出する（バッジと
     status の `recovery`）。ロックの抑制は `duo-lock-at-start` 側のみで、

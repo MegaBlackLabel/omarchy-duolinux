@@ -50,8 +50,9 @@ Quickshell bar always-on timers/widgets, duodeck idle ticks
    `omarchy.monitor` dropped from `~/.config/omarchy/shell.json`.
    (The mirrored `shell.json` also carries the owner's earlier clock
    format change `dddd h:mm:ss AP` — pre-existing device drift, kept.)
-6. **Governor switching, default performance**: duo.settings plugin
-   gained a Power section (Performance/Balanced/Powersave) calling
+6. **Governor switching, default performance**: duodeck's internal
+   GPUI Settings gained a Power tab (Performance/Balanced/Powersave,
+   replacing the retired `duo.settings` QML plugin) calling
    `~/.local/bin/duo-governor-config`, which writes
    `~/.local/state/omarchy/governor-mode` and restarts
    `duo-governor.service` (root oneshot via polkit rule
