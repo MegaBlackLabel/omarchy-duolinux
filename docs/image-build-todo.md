@@ -101,12 +101,24 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   `~/duolite-sd/work/duodeck` and rebuild, or scp it after first boot.
 - `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay).
 - Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
+- `scripts/omarchy/install-duosteam.sh` (Steam runtime: DepotDownloader
+  linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork shims; post-stage2,
+  device verification pending).
 
-Upstream candidates not folded in (checked 2026-12-10): testyfishy/duolinux has
-moved 70 commits past v0.1.0 (Mesa a610 26.3.1 stack, kernel 7.2.11-nf-va48,
-GPU unlock patches). No newer SD image is published, the DTB did not change
-upstream (the quiet-fan DTB stays valid), and the kernel change needs a full
-kernel rebuild, so all three are deferred to a separate follow-up.
+Upstream duolinux (fetched 2026-12-15, `refs/remotes/upstream/main` =
+`fa6a331`): 90 commits past v0.1.0, a published v0.2.0 SD image (2026-12-13),
+and Waves 1-4 on main (kernel 7.3.8 patch set `kernel/patches/7.3.8`, Mesa
+26.3.2-w4 `patches/mesa`, FEX-2612 `patches/fex`, DXVK ARM64EC
+`patches/dxvk`, Qt duosteam launcher `duostack/apps/duosteam`). The DTB did
+not change upstream (the quiet-fan DTB stays valid).
+Folded in now: kernel version detection (`image-build/scripts/detect-kver.sh`,
+used by `build-alarm-duolite.sh`) so a v0.2.0-or-newer ref image dropped into
+`$WORK` rebuilds without script edits; and the post-stage2 Steam runtime
+installer above (upstream duosteam-run env defaults, Arch-adapted).
+Not folded in: the custom Mesa/FEX/DXVK-ARM64EC/Wine-Hangover cross-build
+stack and the Qt duosteam app (Debian/KDE-specific; needs a stage2 device
+verification pass first). Device verification of both remains pending with
+the stage2 boot test.
 
 2026-12-10 rebuild: `alarm-duolite-sd.img` (sha256
 `f6632ccb20de2634fa16b864e2e90397187e17eb42beac33bdc890e7cf96152d`,

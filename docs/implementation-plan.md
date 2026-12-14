@@ -87,6 +87,8 @@
 - [x] quiet boot 一式（cmdline、`logo.nologo`、`omarchy-duo`、下画面バックライト消灯、patched `/duo-init`、hold ユニット。テーマ適用は stage2 の 9b で）
 - [x] ABL / eMMC はイメージビルドでも触らない
 - [x] `README.md` の下画面キーボードの記述を、ライブは duodeck である旨に更新した（2026-12-06）
+- [x] upstream duolinux の取り込み（2026-12-15 fetch、`fa6a331`、v0.1.0 から90コミット先行、v0.2.0 公開済み）。kernel は `image-build/scripts/detect-kver.sh` で ref イメージのバージョンを自動検出（新しい ref 画像を `$WORK` に落とせばスクリプト無編集で再ビルド可能）。Steam は `scripts/omarchy/install-duosteam.sh` を追加（DepotDownloader 3.4.0 linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork、upstream duosteam-run の env 既定値、post-stage2 手順）。カスタム Mesa/FEX/DXVK-ARM64EC ビルドと Qt duosteam アプリは Debian/KDE 前提の cross-build スタックのため未取り込み（詳細は `docs/image-build-todo.md`）
+- [ ] v0.2.0 以降の ref イメージでの再ビルド（zx01）と、実機での duosteam 動作確認（stage2 の実機検証と一体）
 
 ## 引き継ぎ / ドキュメント
 

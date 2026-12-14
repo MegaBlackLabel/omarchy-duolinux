@@ -16,6 +16,7 @@ USB-gadget sshd, firstboot, diag, modem helpers).
 | path | what |
 | --- | --- |
 | `scripts/build-alarm-duolite.sh` | Builds the Stage B ALARM + duolinux-kernel SD image (loop devices only). |
+| `scripts/detect-kver.sh` | Prints the duolinux kernel version dir under a modules dir; used by the build script so newer ref images (v0.2.0+) drop in without edits. Test: `test-detect-kver.sh`. |
 | `scripts/omarchy-stage2-duolite.sh` | Installs Omarchy on a booted Stage B system. Header still says reviewed 2026-12-04 and **not run yet** as of that date. The live Duo already has Omarchy plus later fixes; do not re-run blindly. Prefer folding the live state into the next image. |
 | `PLAN.md` | Historical plan (2026-12-04 JST) for the Stage B image. Some details (Hyprland version, OSK) are stale; see `docs/implementation-plan.md`. |
 | `MORNING_ja.md` | Japanese SD-write / OpenABL boot checklist (2026-12-04). Default and live passwords were redacted. |

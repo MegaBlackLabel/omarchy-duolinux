@@ -181,10 +181,15 @@ extract_ref() {
     fi
     log "extract_ref: /lib real path: $libdir"
 
-    # Kernel modules for the duolinux 7.2.11-nf kernel
-    if [[ -d "$libdir/modules/7.2.11-nf" ]]; then
+    # Kernel modules for the duolinux kernel (version detected from the ref
+    # image modules dir, so newer duolinux ref images drop in unchanged)
+    local ref_kver=""
+    ref_kver="$("$SCRIPT_DIR/detect-kver.sh" "$libdir/modules" || true)"
+    if [[ -n "$ref_kver" && -d "$libdir/modules/$ref_kver" ]]; then
         sudo mkdir -p "$WORK/ref-root/lib/modules"
-        sudo cp -a "$libdir/modules/7.2.11-nf" "$WORK/ref-root/lib/modules/"
+        sudo cp -a "$libdir/modules/$ref_kver" "$WORK/ref-root/lib/modules/"
+    else
+        log "WARN: no kernel modules dir detected under $libdir/modules"
     fi
 
     # Whole firmware tree
@@ -298,9 +303,12 @@ make_boot_fat() {
     local tmpd; tmpd="$(mktemp -d)"
 
     printf 'timeout 5\ndefault alarm-duolite.conf\n' > "$tmpd/loader.conf"
+    local kver=""
+    kver="$("$SCRIPT_DIR/detect-kver.sh" "$WORK/ref-root/lib/modules" || "$SCRIPT_DIR/detect-kver.sh" "$WORK/ref-root/usr/lib/modules" || true)"
+    [[ -n "$kver" ]] || kver="7.2.11-nf"
 
     cat > "$tmpd/alarm-duolite.conf" <<EOF
-title      Arch Linux ARM (Duo Lite, duolinux 7.2.11-nf kernel)
+title      Arch Linux ARM (Duo Lite, duolinux $kver kernel)
 linux      /KERNEL
 initrd     /initrd.img
 devicetree /dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
@@ -308,7 +316,7 @@ options    $default_opts
 EOF
 
     cat > "$tmpd/alarm-duolite-verbose.conf" <<EOF
-title      Arch Linux ARM (Duo Lite, duolinux 7.2.11-nf kernel) (verbose, no splash)
+title      Arch Linux ARM (Duo Lite, duolinux $kver kernel) (verbose, no splash)
 linux      /KERNEL
 initrd     /initrd.img
 devicetree /dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
@@ -325,10 +333,10 @@ LABEL alarm
   APPEND $default_opts
 EOF
 
-    cat > "$tmpd/README-DUOLITE.txt" <<'EOF'
+    cat > "$tmpd/README-DUOLITE.txt" <<EOF
 Retro Pocket Duo Lite — Arch Linux ARM boot media
 =================================================
-KERNEL                      duolinux 7.2.11-nf kernel (from ref image p1)
+KERNEL                      duolinux $kver kernel (from ref image p1)
 initrd.img                  initramfs (from ref image p1)
 dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb   device tree
 loader/loader.conf          systemd-boot config
@@ -409,7 +417,7 @@ build_rootfs() {
     local ROOT="$WORK/mnt-root"
     local ROOTFS_IMG="$WORK/rootfs.ext4"
     local REF="$WORK/ref-root"
-    local KVER="7.2.11-nf"
+    local KVER="$("$SCRIPT_DIR/detect-kver.sh" "$REF/lib/modules" || "$SCRIPT_DIR/detect-kver.sh" "$REF/usr/lib/modules" || echo "7.2.11-nf")"
 
     mkdir -p "$WORK"
     guard_path "$ROOTFS_IMG"
@@ -625,8 +633,8 @@ visudo -cf /etc/sudoers
 rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
 
 # Ensure module dependency DB is present for the duo kernel
-depmod -a 7.2.11-nf
-test -s /usr/lib/modules/7.2.11-nf/modules.dep
+depmod -a
+ls /usr/lib/modules/*/modules.dep >/dev/null
 
 # Enable services (symlinks only; systemd need not be PID1)
 systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
