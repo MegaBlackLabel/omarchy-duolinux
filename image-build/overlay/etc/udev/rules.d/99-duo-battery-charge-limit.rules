@@ -1,0 +1,9 @@
+# Retroid Pocket Duo Lite (PMI632 charger): UPower 1.91 only reports
+# charge-threshold support when the udev property CHARGE_LIMIT is set
+# (up-device-supply-battery.c: get_charge_control_limits returns FALSE
+# without it, regardless of the sysfs threshold files). The stock hwdb
+# wildcard battery:*:*:dmi:* never matches this ARM device (there is no
+# DMI modalias), so Omarchy's battery panel always failed with
+# "charge limit could not be updated". Declare the driver's limits here:
+# start,end — the qcom-pmi632 firmware also auto-pairs start = end - 5.
+SUBSYSTEM=="power_supply", KERNEL=="battery", ENV{OF_COMPATIBLE_0}=="qcom,pmi632-charger", TEST=="charge_control_end_threshold", ENV{CHARGE_LIMIT}="75,80"

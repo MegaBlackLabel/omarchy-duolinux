@@ -322,6 +322,16 @@ sources during the test were the lid switch and the RTC only; WoWLAN is
 disabled (`iw phy0 wowlan show`) and hci0 has no `power/wakeup`, so Wi-Fi and
 Bluetooth cannot wake the machine (NetworkManager deactivates wlan0 on a real
 suspend anyway).
+- Charge limit (Omarchy battery panel, 80% cap): UPower 1.91 only reports
+  charge-threshold support when the udev property `CHARGE_LIMIT` is set;
+  the stock hwdb wildcard `battery:*:*:dmi:*` never matches this ARM
+  device (no DMI modalias), so the panel always failed. The image ships
+  `/etc/udev/rules.d/99-duo-battery-charge-limit.rules`
+  (`ENV{CHARGE_LIMIT}="75,80"` for the qcom-pmi632 battery); live install:
+  `install -m644` + `udevadm control --reload-rules` + trigger the battery
+  device + restart upower. Verify with
+  `scripts/test-duo-battery-charge-limit.sh` (on-device; ends with the
+  limit enabled at 80%).
 
 ## Focus and the cursor
 
