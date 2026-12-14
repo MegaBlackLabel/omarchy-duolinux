@@ -1,0 +1,21 @@
+#!/bin/bash
+# Lock the user session around suspend (systemd system-sleep hook, runs
+# as root). Replaces the dbus-monitor based omarchy-sleep-lock monitor:
+# its eavesdrop fallback receives no PrepareForSleep signals on
+# dbus-broker, so the session stayed unlocked after resume.
+#
+# "pre" runs after user.slice is frozen, so the session cannot answer
+# lock IPC there; the gdbus monitor (duo-sleep-lock.service) handles the
+# pre-suspend lock inside the logind delay-inhibitor window. This hook
+# is only a backstop: on "post" it starts duo-lock-post.service, which
+# retries locking after resume until the session reports secure.
+[ "$1" = "post" ] || exit 0
+
+logger -t duo-lock "post: starting duo-lock-post backstop" 2>/dev/null || true
+uid=$(id -u alarm)
+runuser -u alarm -- env \
+    HOME=/home/alarm \
+    XDG_RUNTIME_DIR=/run/user/$uid \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus \
+    systemctl --user start --no-block duo-lock-post.service || true
+exit 0

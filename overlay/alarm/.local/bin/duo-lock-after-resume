@@ -1,0 +1,47 @@
+#!/bin/bash
+# Backstop lock after resume. Started from two places:
+# - duo-sleep-monitor (user service) on PrepareForSleep (false)
+# - duo-lock-post.service, started by the system-sleep "post" hook
+# The (false) path is the relied-upon one; the hook instance is a
+# tertiary net (its start depends on user-manager state at resume).
+#
+# Single-instance via flock: both starters can fire on the same resume.
+# Exits as soon as the session is observed secure — including the
+# upstream sleep-lock exiting 0, which means it observed secure (or took
+# the passwordless skip) — so a later legitimate unlock by the owner is
+# never undone by a retry loop.
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+
+exec 9>"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/duo-lock-after-resume.lock"
+flock -n 9 || exit 0
+
+log() {
+  logger -t duo-lock-post "$*" 2>/dev/null || true
+  echo "duo-lock-post: $*" >&2
+}
+
+is_secure() {
+  [ "$(timeout 5 omarchy-shell lock status 9>&- 2>/dev/null | jq -r '.secure == true' 2>/dev/null)" = "true" ]
+}
+
+attempt=0
+while [ "$attempt" -lt 4 ]; do
+  attempt=$((attempt + 1))
+  if is_secure; then
+    log "attempt $attempt: session already secure"
+    exit 0
+  fi
+  log "attempt $attempt: requesting lock"
+  if omarchy-system-sleep-lock 9>&-; then
+    log "attempt $attempt: secure (upstream observed secure)"
+    exit 0
+  fi
+  if is_secure; then
+    log "attempt $attempt: secure"
+    exit 0
+  fi
+  [ "$attempt" -lt 4 ] && sleep 3
+done
+
+log "ERROR: session still not secure after $attempt attempts"
+exit 1

@@ -108,8 +108,28 @@ flowchart LR
   3. それ以外 → `omarchy-system-lock`
   - デスクトップが一瞬見える可能性はある。気になるなら autostart の先頭に置く
 - idle: `~/.config/omarchy/shell.json` を `"idle": {"lock": 300, "screensaver": 150}` に戻す
-- サスペンド: `omarchy-sleep-lock.service` の mask を解除（`systemctl --user unmask`）。
-  ロックが `secure` を報告すれば「ロックされませんでした」通知は出ない
+- サスペンド: `duo-sleep-lock.service`（user、`~/.local/bin/duo-sleep-monitor`）が
+  systemd-inhibit の delay ロックを持ち、`gdbus monitor` で logind の
+  `PrepareForSleep` を監視する。`gdbus monitor` は引数を同行出力する
+  （`...Manager.PrepareForSleep (true,)`）ため、同行マッチで発火させる
+  - `(true)` → `omarchy-system-sleep-lock` を実行し、delay 窓内（15秒）に
+    `secure` になるまで待つ（本命。2026-12-14の検証では発火後約1秒で
+    `secure` になった回と、Quickshell が lock-requested を受け付けず
+    復帰直後のバックストップ（約0.6秒）が効いた回があった。復帰時に
+    デスクトップやロック画面が一瞬見えるのはそのため）。`secure` 確認後
+    `duo-lock-wait-secure` がモニターを止めて delay inhibitor を解放し
+    即サスペンドさせ、transient timer（30秒、単調時計）でモニターを再起動する
+  - `(false)`（復帰）→ `duo-lock-after-resume` を実行。未 secure なら
+    復帰後にリトライしてロックする（実効バックストップ）。既に secure なら即終了
+  - 併せて system-sleep フック `/etc/systemd/system-sleep/duo-lock`
+    （`image-build/overlay/etc/systemd/system-sleep/duo-lock`）の `post` が
+    `duo-lock-post.service` を起動する（手動実行では効くが、復帰直後は
+    ユーザーマネージャの状態に依存するため主経路にはしない）
+  - 旧方式の `omarchy-sleep-lock.service`（dbus-monitor で PrepareForSleep を監視）は
+    dbus-broker の eavesdrop 制限で信号が届かずロックされなかったため mask する
+    （overlay で `/dev/null` への symlink）。ロックが `secure` を報告すれば
+    「ロックされませんでした」通知は出ない
+  - 回帰テスト: `scripts/test-duo-sleep-monitor.sh`
 - `SUPER + CTRL + L` の bind を戻す（任意）
 
 ## 6. 復旧

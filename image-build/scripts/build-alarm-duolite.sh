@@ -549,11 +549,14 @@ build_rootfs() {
         log "WARN: $WORK/authorized_keys missing; SSH key login unavailable on first boot"
     fi
 
-    log "Enabling selected user units (pin-dsi1, alsa-route)"
-    sudo mkdir -p "$ROOT/home/alarm/.config/systemd/user/default.target.wants"
+    log "Enabling selected user units (pin-dsi1, alsa-route; sleep-lock via graphical-session)"
+    sudo mkdir -p "$ROOT/home/alarm/.config/systemd/user/default.target.wants" \
+        "$ROOT/home/alarm/.config/systemd/user/graphical-session.target.wants"
     for u in duo-pin-dsi1.service duo-alsa-route.service; do
         sudo ln -sf "../$u" "$ROOT/home/alarm/.config/systemd/user/default.target.wants/$u"
     done
+    sudo ln -sf ../duo-sleep-lock.service \
+        "$ROOT/home/alarm/.config/systemd/user/graphical-session.target.wants/duo-sleep-lock.service"
 
     log "Running chroot provisioning"
     sudo arch-chroot "$ROOT" /bin/bash -s <<'CHROOT'

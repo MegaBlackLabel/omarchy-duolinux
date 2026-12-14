@@ -17,9 +17,13 @@ install -m 0644 overlay/alarm/.config/hypr/duo-dsi1-menus.lua \
   overlay/alarm/.config/hypr/input.lua ~/.config/hypr/
 install -m 0644 overlay/alarm/.config/systemd/user/*.service \
   overlay/alarm/.config/systemd/user/*.timer ~/.config/systemd/user/
-install -d ~/.config/systemd/user/default.target.wants
+ln -sfn /dev/null ~/.config/systemd/user/omarchy-sleep-lock.service
+install -d ~/.config/systemd/user/default.target.wants \
+  ~/.config/systemd/user/graphical-session.target.wants
 ln -sfn /home/alarm/.config/systemd/user/duo-alsa-route.service \
   ~/.config/systemd/user/default.target.wants/duo-alsa-route.service
+ln -sfn /home/alarm/.config/systemd/user/duo-sleep-lock.service \
+  ~/.config/systemd/user/graphical-session.target.wants/duo-sleep-lock.service
 install -D -m 0644 overlay/alarm/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf \
   ~/.config/wireplumber/wireplumber.conf.d/50-duo-lite-audio.conf
 install -D -m 0644 overlay/alarm/.config/alsa/asound.state \
@@ -276,9 +280,12 @@ receives the taps. There is no hardware keyboard, so the password field cannot
 be filled and the device has to be rebooted (once, `omarchy-system-lock` +
 suspend left it stuck). Locking is therefore off:
 
-- `omarchy-sleep-lock.service` was masked in the pre-duo.lock era; it is
-  **enabled** now (2026-12-11 audit), and suspend/lid resume shows the
-  `duo.lock` pattern lock (the clone replaces `omarchy.lock`).
+- `omarchy-sleep-lock.service` (upstream, dbus-monitor based) is masked
+  (overlay symlink to `/dev/null`): on dbus-broker its PrepareForSleep
+  signals never arrive. Suspend/resume locking is provided by
+  `duo-sleep-lock.service` (gdbus monitor + delay inhibitor; see
+  `docs/pattern-lock.md`), and resume shows the `duo.lock` pattern lock
+  (the clone replaces `omarchy.lock`).
 - Idle locking is off: `~/.config/omarchy/shell.json` has
   `"idle": {"lock": 0, "screensaver": 0}`. Killing quickshell does
   **not** unlock an active session lock (Hyprland keeps it); only a reboot

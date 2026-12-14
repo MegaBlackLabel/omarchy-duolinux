@@ -1,0 +1,10 @@
+[Unit]
+Description=Lock Duo session after resume if not already secure (post-suspend backstop)
+After=dbus.socket wayland-session-waitenv.service
+Requires=dbus.socket
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/duo-lock-after-resume
+TimeoutStartSec=180

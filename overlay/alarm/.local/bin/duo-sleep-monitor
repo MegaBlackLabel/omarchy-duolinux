@@ -1,0 +1,71 @@
+#!/bin/bash
+# Lock before suspend: watch logind PrepareForSleep via gdbus monitor
+# (AddMatch, authorized on dbus-broker) and run the upstream sleep-lock
+# script, which requests the session lock and polls until secure.
+# Replaces omarchy-system-sleep-monitor: its dbus-monitor new-style
+# monitoring is denied and the eavesdrop fallback receives nothing on
+# dbus-broker, so the session stayed unlocked after resume.
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+
+if [ "$1" != "--inner" ]; then
+  exec systemd-inhibit \
+    --what=sleep \
+    --mode=delay \
+    --who=Duo \
+    --why="Lock screen before suspend" \
+    "$0" --inner
+fi
+
+# Spawn lock jobs as transient units so their lifetime is decoupled from
+# this service's cgroup (a monitor restart must not kill an in-flight
+# pre-suspend lock or a resume backstop).
+spawn() {
+  systemd-run --user --collect --no-block \
+    --setenv=OMARCHY_PATH="$OMARCHY_PATH" "$@" || \
+    logger -t duo-sleep-lock "ERROR: failed to spawn lock unit: $*" 2>/dev/null || true
+}
+
+fire_lock() {
+  logger -t duo-sleep-lock "PrepareForSleep=true: locking before suspend" 2>/dev/null || true
+  spawn omarchy-system-sleep-lock
+  spawn "$HOME/.local/bin/duo-lock-wait-secure"
+}
+
+fire_backstop() {
+  logger -t duo-sleep-lock "PrepareForSleep=false: resume backstop" 2>/dev/null || true
+  spawn "$HOME/.local/bin/duo-lock-after-resume"
+}
+
+armed=0
+logger -t duo-sleep-lock "inner started, watching PrepareForSleep" 2>/dev/null || true
+
+# gdbus monitor prints one line per signal with the arguments inline, e.g.
+#   /org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (true,)
+# Note the trailing comma: a one-element GVariant tuple. Match the
+# "(true" / "(false" prefix so both tuple and scalar forms hit.
+# The armed fallback below covers older two-line output, just in case.
+gdbus monitor --system --dest org.freedesktop.login1 | while IFS= read -r line; do
+  case "$line" in
+    *PrepareForSleep*"(true"*)
+      fire_lock
+      armed=0
+      ;;
+    *PrepareForSleep*"(false"*)
+      fire_backstop
+      armed=0
+      ;;
+    *PrepareForSleep*)
+      armed=1
+      ;;
+    *)
+      if [ "$armed" = 1 ]; then
+        case "$line" in
+          *true*) fire_lock ;;
+          *false*) fire_backstop ;;
+        esac
+        armed=0
+      fi
+      ;;
+  esac
+done
+logger -t duo-sleep-lock "gdbus monitor stream ended; service restart will re-arm" 2>/dev/null || true

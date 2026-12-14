@@ -1,0 +1,35 @@
+#!/bin/bash
+# Watcher spawned together with the pre-suspend lock on
+# PrepareForSleep (true). Once the session reports secure, stop the
+# monitor service so its delay inhibitor is released and logind can
+# suspend immediately instead of waiting out the full
+# InhibitDelayMaxUSec window. Re-arms the monitor 30s later via a
+# transient timer (the monotonic clock pauses during suspend, so it
+# fires ~30s after wake). If secure is never observed within the poll
+# budget, exit quietly: the monitor keeps holding the inhibitor until
+# logind's timeout and the resume backstop path stays intact.
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+
+log() {
+  logger -t duo-lock-wait-secure "$*" 2>/dev/null || true
+  echo "duo-lock-wait-secure: $*" >&2
+}
+
+is_secure() {
+  [ "$(timeout 2 omarchy-shell lock status 2>/dev/null | jq -r '.secure == true' 2>/dev/null)" = "true" ]
+}
+
+for _ in $(seq 1 20); do
+  if is_secure; then
+    log "session secure; stopping monitor to release delay inhibitor"
+    systemctl --user stop --no-block duo-sleep-lock.service 2>/dev/null || true
+    systemd-run --user --collect --unit=duo-sleep-lock-rearm --on-active=30s \
+      systemctl --user start duo-sleep-lock.service 2>/dev/null || \
+      log "ERROR: failed to schedule monitor re-arm"
+    exit 0
+  fi
+  sleep 0.5
+done
+
+log "secure not observed within poll budget; leaving monitor armed"
+exit 0
