@@ -30,6 +30,7 @@ install -D -m 0644 overlay/alarm/.config/alsa/asound.state \
   ~/.config/alsa/asound.state
 install -D -m 0644 overlay/alarm/.config/omarchy/shell.toml \
   ~/.config/omarchy/shell.toml
+install -D -m 0644 /dev/null ~/.local/state/omarchy/indicators/stay-awake
 ```
 
 `~/.config/omarchy/shell.toml` is the user override that survives theme
@@ -43,6 +44,15 @@ omarchy-display-text-size 16   # shell + GTK scaling + terminal point size
 ```
 
 (`omarchy-display-text-size reset` returns everything to 12px.)
+
+The shell's stay-awake (idle-lock override) ships **enabled** in the
+overlay: the empty marker file
+`~/.local/state/omarchy/indicators/stay-awake` makes the idle service
+report `stayAwake=true`, so the mug indicator stays visible left of the
+bar clock (hover/long-press reveals the other inactive indicators).
+While it exists, idle screensaver and lock timers do not fire. Delete
+the file (or tap the mug) to re-enable idle locking; the shell watches
+the directory and applies the change live.
 
 Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
 
