@@ -31,6 +31,8 @@ install -D -m 0644 overlay/alarm/.config/alsa/asound.state \
 install -D -m 0644 overlay/alarm/.config/omarchy/shell.toml \
   ~/.config/omarchy/shell.toml
 install -D -m 0644 /dev/null ~/.local/state/omarchy/indicators/stay-awake
+install -D -m 0644 overlay/alarm/.config/omarchy-duodeck/config.toml \
+  ~/.config/omarchy-duodeck/config.toml
 ```
 
 `~/.config/omarchy/shell.toml` is the user override that survives theme
@@ -53,6 +55,24 @@ bar clock (hover/long-press reveals the other inactive indicators).
 While it exists, idle screensaver and lock timers do not fire. Delete
 the file (or tap the mug) to re-enable idle locking; the shell watches
 the directory and applies the change live.
+
+Duodeck ships with `terminal = "alacritty"` in
+`~/.config/omarchy-duodeck/config.toml`: the upstream default
+`omarchy-launch-terminal` routes through `uwsm-app`, whose daemon
+handshake costs ~0.8s warm (up to its 10s pipe timeout cold) on the Duo,
+while direct `alacritty` launches avoid it. Merge the `terminal` key
+into an existing config.toml instead of overwriting user font settings.
+
+GTK text scaling ships as a **system** dconf default
+(`text-scaling-factor=1.5` in `/etc/dconf/db/local.d/00-duo-desktop`,
+compiled by `dconf update` during image build), so fresh installs get
+it without per-user `gsettings` writes. It scales GTK apps only (the
+Omarchy bar has its own font sizing and is unaffected). On an existing
+install, apply manually once:
+
+```
+gsettings set org.gnome.desktop.interface text-scaling-factor 1.5
+```
 
 Do **not** replace the whole Omarchy `hyprland.lua` or `autostart.lua`. Append:
 

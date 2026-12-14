@@ -586,7 +586,7 @@ pacman -S --noconfirm --needed --disable-sandbox \
     usbutils htop vim nano less git wget curl rsync man-db bash-completion \
     zram-generator alsa-utils alsa-ucm-conf pipewire wireplumber pipewire-pulse \
     brightnessctl xz zstd libgudev \
-    socat xdg-terminal-exec upower plymouth tailscale \
+    socat xdg-terminal-exec dconf upower plymouth tailscale \
     fcitx5 fcitx5-mozc thunar thunar-volman gvfs
 
 # Locale / TZ / hostname
@@ -646,6 +646,12 @@ Theme=omarchy-duo
 EOF
 systemctl disable systemd-networkd systemd-networkd.socket 2>/dev/null || true
 systemctl mask systemd-networkd-wait-online 2>/dev/null || true
+
+# dconf system defaults: keyfiles ship in overlay etc/dconf/db/local.d
+# (currently Duo-tuned GTK text scaling 1.5x). Compile them into the
+# system databases so fresh installs pick them up. Per-user gsettings
+# values still override these defaults.
+dconf update
 
 ldconfig
 
