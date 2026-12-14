@@ -77,7 +77,7 @@ reviewed.
   `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh` + shell restart
   remains a post-stage2 step on new images).
 - Lock screen: `overlay/alarm/.local/share/duo-lock` ships `Service.qml`/`PatternView.qml` + `install-duo-lock.sh`; `duo-lock-install` (autostart) sets up the clone. `overlay/alarm/.config/omarchy/shell.json` carries `plugins: [duo.lock]`, `disabledPlugins: [omarchy.lock]`, `idle: {lock:0, screensaver:0}`. (The `duo.settings` QML plugin was retired 2026-12-13; settings now live in duodeck's internal GPUI screen.)
-- Lock screen: pattern pad on DP-1 (`duo.lock` clone + `tools/pattern-view`), password on DSI-1. `"idle": {"lock": 0, "screensaver": 0}`; startup lock via `duo-lock-at-start`; `omarchy-sleep-lock.service` enabled for resume-from-suspend. Power button `duo-power-button`: first press blanks and arms a 5-minute suspend (`duo-blank-suspend.timer`), second press wakes; suspend resume shows the lock. TODO: make the suspend delay a setting.
+- Lock screen: pattern pad on DP-1 (`duo.lock` clone + `tools/pattern-view`), password on DSI-1. `"idle": {"lock": 0, "screensaver": 0}`; startup lock via `duo-lock-at-start`; `omarchy-sleep-lock.service` enabled for resume-from-suspend. Power button `duo-power-button`: first press blanks and arms a 5-minute suspend (`duo-blank-suspend.timer`), second press wakes; suspend resume shows the lock. The suspend delay is a setting: `suspend_after` in `~/.config/duo/lock.conf` (default 300 s, 0 disables; read by `duo-power-button`, see `docs/pattern-lock.md` §11).
 
 - [x] First boot without a keyboard (2026-12-10 boot test): no `chage -d 0`
   forced password change (it dead-ends the Duo at a tty prompt; the password

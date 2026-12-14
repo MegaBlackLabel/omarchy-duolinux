@@ -107,7 +107,7 @@ flowchart LR
   2. `/var/lib/duo/debug` あり → 何もしない
   3. それ以外 → `omarchy-system-lock`
   - デスクトップが一瞬見える可能性はある。気になるなら autostart の先頭に置く
-- idle: `~/.config/omarchy/shell.json` を `"idle": {"lock": 300, "screensaver": 150}` に戻す
+- idle: `~/.config/omarchy/shell.json` を `"idle": {"lock": 300, "screensaver": 150}` に戻す（現行 overlay / ライブでは `"idle": {"lock": 0, "screensaver": 0}` + stay-awake 有効で idle ロックは無効。有効化は `lock.conf` の `idle_lock`（既定300、`tools/duo-pattern/` の `lock_config.py`）で行う）
 - サスペンド: `duo-sleep-lock.service`（user、`~/.local/bin/duo-sleep-monitor`）が
   systemd-inhibit の delay ロックを持ち、`gdbus monitor` で logind の
   `PrepareForSleep` を監視する。`gdbus monitor` は引数を同行出力する
@@ -173,18 +173,47 @@ flowchart LR
    libsodium Argon2id、5回→30/60/120/300 秒）。TDD 14 tests pass。
    `image-build/overlay` に `duo-patternd` / `duo-pattern-client` / `duo-pattern` /
    `duo-pattern.service` を追加
-3. **Phase 4-3 UI**: `PatternView.qml`（set/verify/失敗/ロック）を clone に追加
-4. **Phase 4-4 統合**: 起動ロック service、idle/suspend 再有効化、nolock/debug 抑制
-5. **Phase 4-5 復旧**: nolock 起動エントリ（承認後）、SSH reset、factory reset 連携
-6. **Phase 4-6 検証**: ライブで一通り → 予備SDイメージに折り込み
+3. **Phase 4-3 UI: 完了**。`PatternView.qml`（set/verify/失敗/ロック）を
+   `tools/pattern-view/` に固定し、`overlay/alarm/.local/share/duo-lock/` の
+   clone に設置（`install-duo-lock.sh`）。ライブでは `duo.lock` clone が
+   `omarchy.lock` の代わりに復帰時ロックを表示する（`docs/live-user-config.md`、
+   `docs/image-build-todo.md`）。
+4. **Phase 4-4 統合: 完了（idle ロック除く）**。起動時ロック
+   `duo-lock-at-start.service` とサスペンド復帰ロック `duo-sleep-lock.service`
+   （§5、2026-12-14 のライブ検証）
+   を実装。nolock/debug 抑制はスクリプト側（`duo-lock-at-start`）に実装済み。
+   idle ロックは現行 overlay では `"idle": {"lock": 0, "screensaver": 0}` +
+   stay-awake 有効で無効化中（`docs/live-user-config.md`）。有効化は
+   `lock.conf` の `idle_lock`（既定300）で行う。
+5. **Phase 4-5 復旧: 部分完了**。SSH reset（`duo-pattern reset`）と
+   `duo-factory-reset --settings` は実装済み。`duo.nolock=1` の起動エントリ
+   （extlinux/BLS）は未追加で、イメージへの折り込みと boot 書き込みは
+   オーナー承認待ち。ユーザー削除方式リセットは provisioning 実装後に追加
+   （§11）。
+6. **Phase 4-6 検証: 進行中**。ライブでサスペンド復帰ロックを確認（§5）。
+   テストカードのブートテストでは pattern lock engage 後の入力 stall
+   （約40秒、原因調査中）とロックアウト時のカウントダウン表示を記録
+   （`docs/image-build-todo.md` 2026-12-11 audit follow-up）。予備SD
+   イメージへの折り込みは新イメージの実機検証待ち（`docs/implementation-plan.md`）。
 
 ## 10. 未確認・要調査
 
-- `PluginRegistry` の clone が keepLoaded な service を置き換えるか（実機で確認）
-- Quickshell の `WlSessionLockSurface` でタッチが `MouseArea` に届くか
-  （ダメなら `MultiPointTouchArea` / `PointHandler`）
-- libsodium の Argon2id パラメータ（対話用でこの SoC 何秒か）と UI の体感
-- 起動時ロックのちらつき（autostart 順序でどこまで消せるか）
+- `PluginRegistry` の clone が keepLoaded な service を置き換えるか:
+  解決済み（ライブ確認）。Phase 4-1 の通り clone が `lock status` に応答し、
+  journal に `duo.lock: status served` を確認済み（§9-1）。
+- Quickshell の `WlSessionLockSurface` でタッチが `MouseArea` に届くか:
+  解決済み（実機で動作）。`PatternView.qml` は `MouseArea` のままで動作し
+  （`tools/pattern-view/PatternView.qml`）、テストカードでもタッチ入力の
+  記録がある（`docs/image-build-todo.md`）。engage 後の stall はロックアウト
+  表示側の問題で、タッチ経路の問題ではない（調査中、Phase 4-6 参照）。
+- libsodium の Argon2id パラメータ（対話用でこの SoC 何秒か）と UI の体感:
+  パラメータは `OPSLIMIT_INTERACTIVE` / `MEMLIMIT_INTERACTIVE`（16 MiB）で
+  確定（`tools/duo-pattern/src/duo_pattern/sodium.py`）。この SoC での実測
+  秒数は未記録のため未確認のまま残す。
+- 起動時ロックのちらつき（autostart 順序でどこまで消せるか）:
+  現行挙動として許容済み。遅いブートでは deck / ロック画面が一瞬見える場合が
+  ある（`docs/image-build-todo.md` 2026-12-11 follow-up、§5）。完全には解消
+  していない。
 
 
 ## 11. TODO

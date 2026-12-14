@@ -157,7 +157,7 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
 - voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
 - Power saving: closed by the owner (2026-12-08, no items picked). Suspend draw measured below the noise floor (`docs/live-user-config.md`, Suspend power).
-- duodeck: Hide key / SIGUSR show-hide / input-method auto-show, and theme hot-reload, are not implemented (`omarchy-duodeck` `docs/STATUS.md`).
+- duodeck: Hide key, SIGUSR1/SIGUSR2 show-hide, and theme hot-reload are implemented and verified on device (2026-12-06). Input-method-linked auto-show remains unimplemented (`omarchy-duodeck` `docs/STATUS.md`).
 
 ## Handoff convention
 
