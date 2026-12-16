@@ -73,6 +73,20 @@ safe_losetup() {   # usage: safe_losetup FILE [losetup opts...]  -> prints /dev/
     echo "$l"
 }
 
+# Remove target directories that collide with symlinks in a source tree
+# being copied over it: cp -a cannot replace a directory with a symlink
+# (e.g. overlay usr/lib/firmware/ath10k -> updates/ath10k over the
+# directory shipped by the ALARM tarball).
+remove_symlink_conflicts() {  # usage: remove_symlink_conflicts SRC DST
+    local src="$1" dst="$2" link rel
+    while IFS= read -r -d '' link; do
+        rel="${link#"$src"/}"
+        if [[ -d "$dst/$rel" && ! -L "$dst/$rel" ]]; then
+            sudo rm -rf "$dst/$rel"
+        fi
+    done < <(find "$src" -type l -print0)
+}
+
 # ---------------------------------------------------------------- cleanup ---
 # Track everything we touched so we can roll back on any failure.  Mounts are
 # unmounted (lazily if needed) in reverse order, then loop devices detached.
@@ -160,7 +174,12 @@ extract_ref() {
 
     # --- p2 (ext4): mount ro via explicit losetup so we can track it ---
     local p2_off=$(( REF_P2_START * SEC ))
-    local p2_siz=$(( (REF_P2_END - REF_P2_START + 1) * SEC ))
+    # p2 end is detected from the ref image (v0.2.0 rootfs is larger than
+    # v0.1.0); REF_P2_END is only the fallback when detection fails.
+    local ref_p2_end
+    ref_p2_end="$("$SCRIPT_DIR/ref-p2-last.sh" "$DUO_IMG" 2>/dev/null || true)"
+    [[ "$ref_p2_end" =~ ^[0-9]+$ ]] || ref_p2_end="$REF_P2_END"
+    local p2_siz=$(( (ref_p2_end - REF_P2_START + 1) * SEC ))
     local mnt="$WORK/mnt-ref"
     guard_path "$DUO_IMG"
     local loop
@@ -509,6 +528,7 @@ build_rootfs() {
 
     log "Copying overlay tree from $OVERLAY"
     if [ -d "$OVERLAY" ]; then
+        remove_symlink_conflicts "$OVERLAY" "$ROOT"
         sudo cp -a --no-preserve=ownership "$OVERLAY/." "$ROOT/"
     else
         log "WARN: overlay dir $OVERLAY not found"
@@ -529,6 +549,7 @@ build_rootfs() {
     log "Copying user overlay tree from $USER_OVERLAY"
     if [ -d "$USER_OVERLAY" ]; then
         sudo mkdir -p "$ROOT/home/alarm"
+        remove_symlink_conflicts "$USER_OVERLAY" "$ROOT/home/alarm"
         sudo cp -a --no-preserve=ownership "$USER_OVERLAY/." "$ROOT/home/alarm/"
         alarm_uid=$(awk -F: '$1=="alarm"{print $3}' "$ROOT/etc/passwd")
         alarm_gid=$(awk -F: '$1=="alarm"{print $4}' "$ROOT/etc/passwd")
@@ -567,7 +588,7 @@ build_rootfs() {
         "$ROOT/home/alarm/.config/systemd/user/graphical-session.target.wants/duo-sleep-lock.service"
 
     log "Running chroot provisioning"
-    sudo arch-chroot "$ROOT" /bin/bash -s <<'CHROOT'
+    sudo arch-chroot "$ROOT" /usr/bin/env DUO_KVER="$KVER" /bin/bash -s <<'CHROOT'
 set -euxo pipefail
 
 pacman-key --init
@@ -632,9 +653,11 @@ visudo -cf /etc/sudoers
 # sshd config comes from the overlay (10-duolite.conf, key-only); no host keys in the image
 rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
 
-# Ensure module dependency DB is present for the duo kernel
-depmod -a
-ls /usr/lib/modules/*/modules.dep >/dev/null
+# Ensure module dependency DB is present for the duo kernel. NB: bare
+# `depmod -a` targets the host kernel (uname -r), which does not exist
+# in the chroot — always pass the duo kernel version explicitly.
+depmod -a "$DUO_KVER"
+test -s "/usr/lib/modules/$DUO_KVER/modules.dep"
 
 # Enable services (symlinks only; systemd need not be PID1)
 systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
