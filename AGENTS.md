@@ -153,7 +153,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 
 See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full checkbox list. Highlights:
 
-- Rebuild the SD image so it includes today’s live fixes (duodeck, quiet boot, quiet fan, user overlay, packages, sshd/Tailscale).
+- Flash the rebuilt image to the live SD card and boot-test it with stage2 on real hardware (the 2026-12-10 rebuild is verified offline only), then rebuild from a v0.2.0+ duolinux ref image (kernel version auto-detected by `image-build/scripts/detect-kver.sh`).
 - Hand-check drag-and-drop in a real app (file manager / browser) from the pad and the keys-view trackpad.
 - voxtype 1.3.2 end-to-end verified 2026-12-08 (`audio.device=pipewire`, `whisper.language=ja`, `osd.enabled=false`); details in `docs/live-user-config.md`.
 - Power saving: closed by the owner (2026-12-08, no items picked). Suspend draw measured below the noise floor (`docs/live-user-config.md`, Suspend power).

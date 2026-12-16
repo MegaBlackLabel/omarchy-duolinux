@@ -160,9 +160,13 @@ shell loads (~30 s first boot; Plymouth phase itself is top-only).
 Pattern lock ignores input for ~60 s after failed attempts: the server
 lockout (5 fails → 30 s, doubling) was only surfaced after a submit;
 `PatternView.qml` now shows the countdown from the status reply.
-Fixes in repo; test-card `/duo-init` + hold script update via sudo cp
-pending (hold poll 0.2 s→0.5 s: the duodeck_ready hyprctl loop burned
-~10 s CPU per boot).
+Fixes in repo; the test-card `sudo cp` update is superseded by the next
+rebuild, which ships them. Hold poll re-checked 2026-12-16: the
+duodeck_ready `hyprctl` loop that burned ~10 s CPU per boot was removed
+in the hold rewrite (`hypr_ready` is a socket-existence check only, and
+the lock IPC is throttled to ~5 s behind the qslog fast path), so the
+remaining 0.2 s polls are file checks and `POLL_INTERVAL` stays 0.2 —
+a 0.5 s bump only delays ready detection and therefore Plymouth's quit.
 Follow-up on the same boots (2026-12-11): the both-screens logo after
 Plymouth is Omarchy's `omarchy-startup-cover` (one splash window per
 output while the shell loads; Plymouth's own phase stays top-only with
