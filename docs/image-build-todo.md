@@ -119,9 +119,12 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   in uwsm env-preloader (ENOTTY determining the VT session) when started
   by the user manager, and the ALARM-default `~/.bash_profile` has no uwsm
   autostart (Omarchy's profile normally arrives via omarchy-apply-system,
-  which cannot run on ext4 — snapper/btrfs). Launching `uwsm start
-  hyprland.desktop` from the tty1 login shell works. Fix candidate: ship
-  the uwsm autostart snippet in the user overlay `.bash_profile`.
+  which cannot run on ext4 — snapper/btrfs). Fixed 2026-12-17: the overlay
+  `~/.bash_profile` waits for Plymouth to exit (duo-plymouth-hold times out
+  at 180s) and then execs `uwsm start hyprland.desktop`; verified by reboot
+  — the desktop autostarts with no manual steps. Root cause: Plymouth
+  still owns tty1 when the preloader runs at boot, so its VT-session
+  lookup fails with ENOTTY.
 
 Upstream duolinux (fetched 2026-12-15, `refs/remotes/upstream/main` =
 `fa6a331`): 90 commits past v0.1.0, a published v0.2.0 SD image (2026-12-13),
