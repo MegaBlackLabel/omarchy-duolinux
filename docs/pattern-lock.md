@@ -200,8 +200,12 @@ flowchart LR
    ドット以降反応せず解除できない状態を確認（wake IPC 後も再現、uinput 注入
    テストでも反応なし、patternd への接続も発生しない）。clone の
    `lockSurface` 未定義参照（Service.qml:528）はガード済み
-   （`overlay/alarm/.local/share/duo-lock/Service.qml`）。原因はロック面への
-   タッチ配送側とみられ調査中。
+   （`overlay/alarm/.local/share/duo-lock/Service.qml`）。その後デバイスを
+   再起動してセッションを起動し直したところ、同じロックでパターン解除が
+   成功した（status `lastEvent=unlocked`、その後の再ロックでも解除成功）。
+   入力不具合は clone の
+   ホットリロード／shell クラッシュ復旧直後の状態に依存していたとみられる
+   （通常起動のセッションでは再現せず）。
 
 ## 10. 未確認・要調査
 
