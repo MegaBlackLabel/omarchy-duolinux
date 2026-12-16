@@ -223,10 +223,10 @@ if pacman -Q libhyprgraphics-so6 >/dev/null 2>&1; then
 elif [ "$DRY_RUN" = "1" ]; then
   echo "[dry-run] would build and install libhyprgraphics-so6 (hyprgraphics 0.7.0)"
 else
-  run pacman --disable-sandbox -S --needed --noconfirm base-devel cmake ninja
+  run pacman --disable-sandbox -S --needed --noconfirm base-devel cmake ninja hyprutils
   SO6_DIR="$(mktemp -d)"
   chown "$TARGET_USER" "$SO6_DIR"
-  runuser -u "$TARGET_USER" -- sh -c "cd '$SO6_DIR' && curl -fsSL -o hg.tar.gz https://github.com/hyprwm/hyprgraphics/archive/refs/tags/v0.7.0.tar.gz && tar xf hg.tar.gz && cmake -S hyprgraphics-0.7.0 -B hyprgraphics-0.7.0/build -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build hyprgraphics-0.7.0/build -j4 >/dev/null && mkdir -p pkg/usr/local/lib && cp hyprgraphics-0.7.0/build/libhyprgraphics.so.0.7.0 pkg/usr/local/lib/ && ln -sf libhyprgraphics.so.0.7.0 pkg/usr/local/lib/libhyprgraphics.so.6 && ln -sf libhyprgraphics.so.0.7.0 pkg/usr/local/lib/libhyprgraphics.so"
+  runuser -u "$TARGET_USER" -- sh -c "cd '$SO6_DIR' && curl -fsSL -o hg.tar.gz https://github.com/hyprwm/hyprgraphics/archive/refs/tags/v0.7.0.tar.gz && tar xf hg.tar.gz && cmake -S hyprgraphics-0.7.0 -B hyprgraphics-0.7.0/build -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build hyprgraphics-0.7.0/build -j4 >/dev/null && mkdir -p stage/usr/local/lib && cp hyprgraphics-0.7.0/build/libhyprgraphics.so.0.7.0 stage/usr/local/lib/ && ln -sf libhyprgraphics.so.0.7.0 stage/usr/local/lib/libhyprgraphics.so.6 && ln -sf libhyprgraphics.so.0.7.0 stage/usr/local/lib/libhyprgraphics.so"
   cat > "$SO6_DIR/PKGBUILD" <<'PKGBUILD_EOF'
 pkgname=libhyprgraphics-so6
 pkgver=0.7.0
@@ -235,8 +235,9 @@ pkgdesc="hyprgraphics 0.7.0 (soname 6) built from source for omarchy hyprland"
 arch=(aarch64)
 depends=(hyprutils)
 provides=('libhyprgraphics.so=6-64' 'hyprgraphics')
-conflicts=('hyprgraphics')
-replaces=('hyprgraphics')
+# No conflicts/replaces: coexists with extra hyprgraphics (so.7 in /usr/lib,
+# needed by hyprtoolkit). This package only adds the so.6 compat lib under
+# /usr/local/lib, so no file overlap.
 package() {
   install -Dm755 "$SO6_STAGE/libhyprgraphics.so.0.7.0" "$pkgdir/usr/local/lib/libhyprgraphics.so.0.7.0"
   ln -s libhyprgraphics.so.0.7.0 "$pkgdir/usr/local/lib/libhyprgraphics.so.6"
@@ -244,11 +245,14 @@ package() {
 }
 PKGBUILD_EOF
   chown "$TARGET_USER" "$SO6_DIR/PKGBUILD"
-  runuser -u "$TARGET_USER" -- env SO6_STAGE="$SO6_DIR/pkg/usr/local/lib" sh -c "cd '$SO6_DIR' && makepkg -f >/dev/null"
+  runuser -u "$TARGET_USER" -- env SO6_STAGE="$SO6_DIR/stage/usr/local/lib" sh -c "cd '$SO6_DIR' && makepkg -f >/dev/null"
   run pacman --disable-sandbox -U --noconfirm "$SO6_DIR"/libhyprgraphics-so6-*.pkg.tar.*
   rm -rf "$SO6_DIR"
 fi
 
+# Do NOT --ignore hyprgraphics here: hyprtoolkit (via hyprland-guiutils)
+# needs libhyprgraphics.so=7 from extra, while omarchy hyprland needs so.6
+# from libhyprgraphics-so6 above. They coexist (different dirs/sonames).
 run pacman --disable-sandbox -S --needed --noconfirm omarchy
 
 EXTRA_PKGS="hyprland uwsm xdg-desktop-portal-hyprland alacritty squeekboard"

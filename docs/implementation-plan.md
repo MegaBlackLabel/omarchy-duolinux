@@ -16,7 +16,7 @@
 - [x] 次の SD イメージ再ビルドに、ライブの修正をすべて取り込む（下記「イメージ再ビルド」、2026-12-10 完了。実機起動テストは残）
 - [x] `build-alarm-duolite.sh` の `guard_path` は `/workspace/duolite-sd/` 固定。このリポジトリからビルドするときはガードの見直しが必要 → 2026-12-10 に `~/duolite-sd/` も許可するよう更新済み
 - [x] ライブへの stage2 再実行はしない（既に Omarchy 導入済みのため。2026-12-12 確認）。quiet boot テーマ適用の 9b は stage2 に実装済み（2026-12-10 追加）
-- [ ] 次回イメージリビルド時に、新イメージで stage2 を実行する（2026-12-10 rebuild イメージはテストSDへ焼き込み・オフライン検証まで完了。起動して stage2 を流すのは未了）
+- [x] 新イメージで stage2 を実行した（2026-12-16、v0.2.0 ベースのイメージをテストSDで起動。Omarchy 4.6.1 / Hyprland 0.57.2 導入完了、両画面表示と duodeck 起動を確認。stage2 への修正: kernel `*nf*` 許容、hyprutils 依存追加、makepkg ステージ名の衝突回避、libhyprgraphics-so6 と extra hyprgraphics の共存。`omarchy-apply-system` は snapper（btrfs 前提）が ext4 では使えないため実行不可で、既定のスキップ動作で完了）
 
 ## 静音起動（Quiet boot）
 
@@ -76,7 +76,7 @@
 ## イメージ再ビルド
 
 次のカードイメージに折り込む（フラッシュはレビューと明示許可のあと）。詳細は `docs/image-build-todo.md`。
-2026-12-10 に再ビルド完了し、検証用SD（zx01 の `/dev/sdb`）に焼いてオフライン検証済み。ライブSDへの焼き込みと実機起動テスト、Omarchy インストール（stage2）は未実施。
+2026-12-10 に再ビルド完了し、検証用SD（zx01 の `/dev/sdb`）に焼いてオフライン検証済み。v0.2.0 ベースのリビルド（2026-12-16、Omarchy側で実施）もテストSDで実機起動・stage2・post-stage2 のスクリプト適用まで完了（Hyprland 起動、両画面、duodeck 動作確認済み）。ライブSDへの焼き込みは未実施。
 
 - [x] 静音ファン DTB をイメージに入れ、純正は `.dtb.stock` として残す（ライブには既に入っている）
 - [x] omarchy-duodeck、fcitx5 + Mozc、wvkbd からの autostart 切替

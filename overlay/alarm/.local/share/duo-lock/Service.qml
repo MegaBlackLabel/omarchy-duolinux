@@ -525,7 +525,7 @@ Item {
       root.logEvent("session-locked=" + locked)
 
       if (locked) {
-        lockSurface.refreshBottomScreen(50)
+        try { lockSurface.refreshBottomScreen(50) } catch (e) {}
         root.pendingSessionLock = false
         sessionLockStabilizeTimer.stop()
         pendingSessionLockTimer.stop()

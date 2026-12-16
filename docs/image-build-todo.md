@@ -87,23 +87,41 @@ reviewed.
   (owner public key, not committed) is installed for SSH-only access.
 
 Post-stage2 steps (run on the booted new image, not part of the Stage B build):
-- `scripts/omarchy/bar-touch-drag-threshold.sh`, then `omarchy-restart-shell`.
-- `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`.
+- `scripts/omarchy/bar-touch-drag-threshold.sh`, then `omarchy-restart-shell`. (done 2026-12-16)
+- `scripts/omarchy/keyboard-panel-no-deck-dismiss.sh`, then `omarchy-restart-shell`. (done 2026-12-16)
 - Merge `overlay/alarm/.config/hypr/bindings.lua.snippet` into
   `~/.config/hypr/bindings.lua` (stage2 copies the stock template only;
   the duo overrides — power-button rebind, SUPER+CTRL+L unbind,
-  `window_direction_monitor_fallback = false` — are not in it).
+  `window_direction_monitor_fallback = false` — are not in it). (done 2026-12-16)
 - `scripts/omarchy/patch-external-monitors.sh` (lid-clamshell DP-1
-  exclusion; needs sudo on the booted image).
+  exclusion; needs sudo on the booted image). (done 2026-12-16)
 - Refresh the staged duodeck binary before flashing: the 2026-12-10 image
   carries `c08ee2ae...` (2026-12-07); current live is `4daf511d...`
   (omarchy-duodeck `e5da2f1`). Copy a fresh cross-build to
   `~/duolite-sd/work/duodeck` and rebuild, or scp it after first boot.
-- `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay).
+  (done 2026-12-16 on the test install: zx01 cross-build `620b1dda...`
+  from omarchy-duodeck `a6c74fe` + working tree, scp'd after first boot;
+  restart duodeck.service after any DP-1 scale change so its layer is
+  recreated at the new logical size)
+- `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay). (done 2026-12-16)
 - Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
+  (done 2026-12-16 on the test install: file-manager drag-and-drop from the
+  pad worked. Note: after changing DP-1 scale, duodeck kept its pre-change
+  1280x960 layer geometry until `systemctl --user restart duodeck.service`.)
 - `scripts/omarchy/install-duosteam.sh` (Steam runtime: DepotDownloader
-  linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork shims; post-stage2,
-  device verification pending).
+  linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork shims; post-stage2).
+  Installed on the test device 2026-12-16 (DepotDownloader native arm64
+  binary runs; DXVK/gbe staged). Blocker for actually running games:
+  ALARM aarch64 has no wine/wine-staging/hangover package (verified on
+  device), so a custom Hangover/Wine build is still needed.
+- Session autostart gap (found 2026-12-16): a fresh image boots to an
+  autologin tty1 shell without Hyprland. The wayland-wm user service fails
+  in uwsm env-preloader (ENOTTY determining the VT session) when started
+  by the user manager, and the ALARM-default `~/.bash_profile` has no uwsm
+  autostart (Omarchy's profile normally arrives via omarchy-apply-system,
+  which cannot run on ext4 — snapper/btrfs). Launching `uwsm start
+  hyprland.desktop` from the tty1 login shell works. Fix candidate: ship
+  the uwsm autostart snippet in the user overlay `.bash_profile`.
 
 Upstream duolinux (fetched 2026-12-15, `refs/remotes/upstream/main` =
 `fa6a331`): 90 commits past v0.1.0, a published v0.2.0 SD image (2026-12-13),

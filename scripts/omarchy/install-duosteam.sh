@@ -44,7 +44,11 @@ DEPOT_URL="https://github.com/SteamRE/DepotDownloader/releases/download/${DEPOT_
 DXVK_URL="https://github.com/doitsujin/dxvk/releases/download/v${DXVK_VERSION}/dxvk-${DXVK_VERSION}.tar.gz"
 GBE_API="https://api.github.com/repos/Detanup01/gbe_fork/releases/latest"
 
-PACKAGES=(box64 wine mono p7zip mangohud gamemode)
+# NB (verified on device 2026-12-17): ALARM aarch64 has no wine/wine-staging/
+# hangover package — wine is skipped by the availability guard below and the
+# generated launcher needs a wine binary from elsewhere (custom Hangover
+# build); DepotDownloader downloads work regardless. 7zip supersedes p7zip.
+PACKAGES=(box64 wine mono 7zip p7zip unzip mangohud gamemode)
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
@@ -68,7 +72,7 @@ say "  launcher env: TU_DEBUG=noconform DXVK_CONFIG=dxvk.maxChunkSize=32 (upstre
 say "  packages (ALARM, skipped when unavailable): ${PACKAGES[*]}"
 
 if [[ $DRY_RUN -eq 1 ]]; then
-    plan "sudo pacman -Sy --needed ${PACKAGES[*]}"
+    plan "sudo pacman --disable-sandbox -Sy --needed ${PACKAGES[*]}"
     plan "curl -L $DEPOT_URL -> unzip to $RUNTIME_DIR/depotdownloader"
     plan "curl -L $DXVK_URL -> extract x32/x64 dlls to $RUNTIME_DIR/dxvk"
     plan "curl latest $GBE_ASSET from Detanup01/gbe_fork -> extract to $RUNTIME_DIR/gbe_fork"
@@ -87,7 +91,7 @@ for p in "${PACKAGES[@]}"; do
     fi
 done
 if [[ ${#pkgs[@]} -gt 0 ]]; then
-    sudo pacman -Sy --needed --noconfirm "${pkgs[@]}"
+    sudo pacman --disable-sandbox -Sy --needed --noconfirm "${pkgs[@]}"
 fi
 
 mkdir -p "$RUNTIME_DIR/depotdownloader" "$RUNTIME_DIR/dxvk" "$BIN_DIR"

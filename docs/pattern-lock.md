@@ -195,6 +195,13 @@ flowchart LR
    （約40秒、原因調査中）とロックアウト時のカウントダウン表示を記録
    （`docs/image-build-todo.md` 2026-12-11 audit follow-up）。予備SD
    イメージへの折り込みは新イメージの実機検証待ち（`docs/implementation-plan.md`）。
+   2026-12-16 のフレッシュインストール検証では、ロックは engage する
+   （`secure=true`、両画面にロック面を生成）ものの、パターン入力は1つ目の
+   ドット以降反応せず解除できない状態を確認（wake IPC 後も再現、uinput 注入
+   テストでも反応なし、patternd への接続も発生しない）。clone の
+   `lockSurface` 未定義参照（Service.qml:528）はガード済み
+   （`overlay/alarm/.local/share/duo-lock/Service.qml`）。原因はロック面への
+   タッチ配送側とみられ調査中。
 
 ## 10. 未確認・要調査
 
@@ -204,12 +211,14 @@ flowchart LR
 - Quickshell の `WlSessionLockSurface` でタッチが `MouseArea` に届くか:
   解決済み（実機で動作）。`PatternView.qml` は `MouseArea` のままで動作し
   （`tools/pattern-view/PatternView.qml`）、テストカードでもタッチ入力の
-  記録がある（`docs/image-build-todo.md`）。engage 後の stall はロックアウト
-  表示側の問題で、タッチ経路の問題ではない（調査中、Phase 4-6 参照）。
+  記録がある（`docs/image-build-todo.md`）。ただし 2026-12-16 の
+  フレッシュインストール（Omarchy 4.6.1）ではロック
+  自体はかかるもののパターン入力が1つ目のドット以降反応せず、タッチ経路側の
+  不具合を確認（Phase 4-6 参照）。
 - libsodium の Argon2id パラメータ（対話用でこの SoC 何秒か）と UI の体感:
-  パラメータは `OPSLIMIT_INTERACTIVE` / `MEMLIMIT_INTERACTIVE`（16 MiB）で
-  確定（`tools/duo-pattern/src/duo_pattern/sodium.py`）。この SoC での実測
-  秒数は未記録のため未確認のまま残す。
+  パラメータは opslimit=1 / memlimit=16 MiB（`tools/duo-pattern/src/duo_pattern/sodium.py`、
+  libsodium の INTERACTIVE 既定より低め）。2026-12-16 に実機で実測:
+  median 0.072s（3回、libsodium.so.26）。体感上の問題なし。解決済み。
 - 起動時ロックのちらつき（autostart 順序でどこまで消せるか）:
   現行挙動として許容済み。遅いブートでは deck / ロック画面が一瞬見える場合が
   ある（`docs/image-build-todo.md` 2026-12-11 follow-up、§5）。完全には解消
