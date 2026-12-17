@@ -69,6 +69,11 @@ Item {
     if (visible) request({ op: "status" })
   }
 
+  // Pre-spawn the pattern client at shell load: the first status
+  // request otherwise paid a ~13 s cold Python+daemon start right
+  // at lock-engage (observed 2026-12-11/12).
+  Component.onCompleted: client.running = true
+
   function resetInput() {
     selected = []
     drawing = false
@@ -245,6 +250,12 @@ Item {
         setMode = false
         statusText = "Draw pattern"
       }
+      if (reply.locked > 0) {
+        lockedSeconds = reply.locked
+        statusText = "Locked " + reply.locked + "s"
+        lockTimer.start()
+        return
+      }
       var prevFails = reply.prev_fails || 0
       subText = (!setMode && prevFails > 0) ? ("Wrong attempts before unlock: " + prevFails) : ""
       return
@@ -360,6 +371,14 @@ Item {
 
   function schedulePaint() {
     if (!paintThrottle.running) paintThrottle.start()
+  }
+
+  // Opaque background: the lock surface is transparent by default, so
+  // without this the deck (layer shell under the lock) shows through
+  // around the dots.
+  Rectangle {
+    anchors.fill: parent
+    color: Commons.Color.background
   }
 
   Canvas {
