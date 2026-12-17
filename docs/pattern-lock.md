@@ -205,7 +205,11 @@ flowchart LR
    成功した（status `lastEvent=unlocked`、その後の再ロックでも解除成功）。
    入力不具合は clone の
    ホットリロード／shell クラッシュ復旧直後の状態に依存していたとみられる
-   （通常起動のセッションでは再現せず）。
+   （通常起動のセッションでは再現せず）。なおフレッシュインストールでは
+   `omarchy-apply-system` をスキップしたため `/etc/pam.d/omarchy-lock-password`
+   が無く、lock IPC が `missing-pam` でロックに入らなかった
+   （`omarchy-apply-lock` の実行で作成され、IPC ロックが成立し、パターン
+   解除も成功することを確認）。
 
 ## 10. 未確認・要調査
 
