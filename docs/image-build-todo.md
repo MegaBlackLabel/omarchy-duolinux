@@ -107,6 +107,10 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   did not execute the script once (manual run recovered it) — watch for
   this on fresh boots)
 - `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay). (done 2026-12-16)
+- `scripts/omarchy/disable-agents-panel.sh`, then `omarchy-restart-shell`
+  (agents panel: 900 s collector sweeps plus a 30 s limits-retry treadmill
+  for unreachable providers; pointless on the Duo with no agent accounts).
+  (done 2026-12-17)
 - Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
   (done 2026-12-16 on the test install: file-manager drag-and-drop from the
   pad worked. Note: after changing DP-1 scale, duodeck kept its pre-change

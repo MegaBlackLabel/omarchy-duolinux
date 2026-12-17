@@ -91,7 +91,7 @@
 - [x] v0.2.0 ref イメージでの再ビルド（2026-12-16、Omarchy側で実施。kernel は `7.2.11-nf-va48-a73-p3`）
 - [x] 実機での起動・stage2 確認（2026-12-16〜17、テストSD。v021 イメージでクリーンな状態から stage2 → 再起動 → デスクトップ自動起動まで確認。duodeck は同梱 `620b1dda` がそのまま起動するが、autostart スコープがスクリプトを実行しないことが1回あり、手動で `duo-duodeck.sh` を叩く必要があった）
 - [ ] duosteam でのゲーム起動確認（Hangover Wine 11.16 + FEX arm64ecfex をクロスビルドしてテストSDに導入済み。x86_64 PE のスモークテストはプロセス起動を確認。実際のゲーム起動は未確認。公式 ARM64 ベータ Steam クライアント（`steam_client_publicbeta_linuxarm64`）も試行したが、本体が `caspal`（ARMv8.1 LSE）命令で SIGILL し、ARMv8.0 の Kryo 260 では起動不可の結論（2026-12-17））
-- [ ] agent-usage ウィジェットの CPU スピン調査（フレッシュインストールの shell で `omarchy-agent-usage-*` の4スクリプトが約97% CPUを回し続ける。アカウント未設定時のリトライループ疑い。2026-12-17 観測）
+- [x] agent-usage ウィジェットの CPU スピン調査（原因: agents パネルの 900秒毎フルスイープ（約18秒CPU）と、到達できないプロバイダ向けの30秒リトライ（retryAdvised、フレッシュ環境では agy のみ該当）。常駐スピンではなくバースト型だった。対策: `scripts/omarchy/disable-agents-panel.sh` で `omarchy.agents` を `disabledPlugins` に入れてパネル自体を停止（post-stage2 手順に追加）。2026-12-17 適用・spawnゼロを確認）
 - [ ] ライブSDへの焼き込み（テストSDで検証済みの v021 イメージをライブカードへ。実施タイミングはオーナー判断）
 - [ ] provisioning 実装（Phase 1〜5。`duo.nolock` 起動エントリと idle ロック方針の決定を含む。設計は `docs/user-provisioning.md`）
 
