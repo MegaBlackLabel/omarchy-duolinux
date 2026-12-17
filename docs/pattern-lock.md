@@ -209,7 +209,7 @@ flowchart LR
    `omarchy-apply-system` をスキップしたため `/etc/pam.d/omarchy-lock-password`
    が無く、lock IPC が `missing-pam` でロックに入らなかった
    （`omarchy-apply-lock` の実行で作成され、IPC ロックが成立し、パターン
-   解除も成功することを確認）。
+   解除も成功することを確認。stage2 スクリプトの 9a 節にも組み込み済み）。
 
 ## 10. 未確認・要調査
 

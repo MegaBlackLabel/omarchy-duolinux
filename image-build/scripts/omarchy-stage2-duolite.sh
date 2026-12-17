@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REVIEWED by Grok Bot 2026-12-04. NOT RUN YET. Run later on the Duo Lite (Stage B booted, Wi-Fi up) as root: first with --dry-run.
+# Run on the Duo Lite (Stage B booted) as root: first with --dry-run. Run history: 2026-12-16/17 test installs (see docs/implementation-plan.md).
 # Known gap: the platform-fix pacman hook runs PostTransaction, so omarchy package scriptlets in the SAME
 # transaction still see the unpatched detector. If pacman output mentions aarch64-qualcomm, stop.
 set -euo pipefail
@@ -329,6 +329,24 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 9a. Lock screen PAM (omarchy-apply-lock)
+# ---------------------------------------------------------------------------
+# omarchy-apply-system installs /etc/pam.d/omarchy-lock-password, which the
+# lock plugin requires before it will engage at all (lock() returns
+# "missing-pam" without it). apply-system cannot run on the ext4 rootfs
+# (its snapper step needs btrfs), so run the targeted helper directly.
+# Idempotent; safe even when APPLY_SYSTEM=1 also runs it.
+echo "== Lock screen PAM =="
+LOCK_BIN="$(command -v omarchy-apply-lock 2>/dev/null || true)"
+if [ -z "$LOCK_BIN" ]; then
+  LOCK_BIN="$(pacman -Qlq omarchy 2>/dev/null | grep '/omarchy-apply-lock$' | head -1 || true)"
+fi
+if [ -z "$LOCK_BIN" ]; then
+  echo "WARN: omarchy-apply-lock not found; lock screen PAM deferred"
+else
+  run env OMARCHY_INSTALL_USER="$TARGET_USER" "$LOCK_BIN"
+fi
+
 # 9b. Quiet boot finalize (Plymouth omarchy-duo theme)
 # ---------------------------------------------------------------------------
 # The omarchy-duo theme is derived from the stock Omarchy Plymouth theme,
