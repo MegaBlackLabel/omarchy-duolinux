@@ -89,7 +89,8 @@
 - [x] `README.md` の下画面キーボードの記述を、ライブは duodeck である旨に更新した（2026-12-06）
 - [x] upstream duolinux の取り込み（2026-12-15 fetch、`fa6a331`、v0.1.0 から90コミット先行、v0.2.0 公開済み）。kernel は `image-build/scripts/detect-kver.sh` で ref イメージのバージョンを自動検出（新しい ref 画像を `$WORK` に落とせばスクリプト無編集で再ビルド可能）。Steam は `scripts/omarchy/install-duosteam.sh` を追加（DepotDownloader 3.4.0 linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork、upstream duosteam-run の env 既定値、post-stage2 手順）。カスタム Mesa/FEX/DXVK-ARM64EC ビルドと Qt duosteam アプリは Debian/KDE 前提の cross-build スタックのため未取り込み（詳細は `docs/image-build-todo.md`）
 - [x] v0.2.0 ref イメージでの再ビルド（2026-12-16、Omarchy側で実施。kernel は `7.2.11-nf-va48-a73-p3`）
-- [ ] 実機での起動・stage2・duosteam 動作確認（stage2 の kernel チェックは `*nf*` 許容に更新済み）
+- [x] 実機での起動・stage2 確認（2026-12-16〜17、テストSD。v021 イメージでクリーンな状態から stage2 → 再起動 → デスクトップ自動起動まで確認。duodeck は同梱 `620b1dda` がそのまま起動するが、autostart スコープがスクリプトを実行しないことが1回あり、手動で `duo-duodeck.sh` を叩く必要があった）
+- [ ] duosteam でのゲーム起動確認（導入と DepotDownloader の arm64 実行は確認済み。ALARM に wine パッケージが無く実行は未確認）
 
 ## 引き継ぎ / ドキュメント
 

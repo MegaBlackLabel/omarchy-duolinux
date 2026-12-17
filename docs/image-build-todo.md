@@ -102,7 +102,10 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   (done 2026-12-16 on the test install: zx01 cross-build `620b1dda...`
   from omarchy-duodeck `a6c74fe` + working tree, scp'd after first boot;
   restart duodeck.service after any DP-1 scale change so its layer is
-  recreated at the new logical size)
+  recreated at the new logical size. The v021 image now carries `620b1dda`
+  natively; on its first boot the uwsm autostart scope for duo-duodeck.sh
+  did not execute the script once (manual run recovered it) — watch for
+  this on fresh boots)
 - `omarchy-display-text-size 16` once (the `shell.toml` already ships in the overlay). (done 2026-12-16)
 - Real-app drag-and-drop visual check from the pad (duodeck gestures are folded in).
   (done 2026-12-16 on the test install: file-manager drag-and-drop from the
@@ -121,7 +124,9 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   autostart (Omarchy's profile normally arrives via omarchy-apply-system,
   which cannot run on ext4 — snapper/btrfs). Fixed 2026-12-17: the overlay
   `~/.bash_profile` waits for Plymouth to exit (duo-plymouth-hold times out
-  at 180s) and then execs `uwsm start hyprland.desktop`; verified by reboot
+  at 180s) and then execs `uwsm start hyprland.desktop` (guarded by
+  `command -v uwsm` + a once-per-boot flag so pre-stage2 boots stay a plain
+  shell); verified by reboot
   — the desktop autostarts with no manual steps. Root cause: Plymouth
   still owns tty1 when the preloader runs at boot, so its VT-session
   lookup fails with ENOTTY.
