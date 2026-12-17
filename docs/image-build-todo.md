@@ -114,9 +114,11 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
 - `scripts/omarchy/install-duosteam.sh` (Steam runtime: DepotDownloader
   linux-arm64 + Wine/Box64 + DXVK 2.7.1 + gbe_fork shims; post-stage2).
   Installed on the test device 2026-12-16 (DepotDownloader native arm64
-  binary runs; DXVK/gbe staged). Blocker for actually running games:
-  ALARM aarch64 has no wine/wine-staging/hangover package (verified on
-  device), so a custom Hangover/Wine build is still needed.
+  binary runs; DXVK/gbe staged). ALARM aarch64 has no wine package, so
+  Hangover Wine 11.16 + FEX arm64ecfex.dll were cross-built (ALARM chroot
+  on the build host, i386 archs dropped) and deployed to /usr/local on
+  2026-12-17; an x86_64 smoke PE (PuTTY) ran under it via duosteam-run.
+  Real game test still pending.
 - Session autostart gap (found 2026-12-16): a fresh image boots to an
   autologin tty1 shell without Hyprland. The wayland-wm user service fails
   in uwsm env-preloader (ENOTTY determining the VT session) when started
