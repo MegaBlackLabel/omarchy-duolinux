@@ -67,6 +67,32 @@ done
 if [[ "${DUO_RENDER_NO_CHOWN:-0}" != "1" ]]; then
     chown -R "$user:$user" "$target_home"
 fi
+# useradd on ALARM creates the home 2775 (setgid, group-writable), which
+# sshd StrictModes rejects for publickey auth ("bad ownership or modes
+# for directory"). Normalize to 0755.
+chmod 0755 "$target_home"
+
+# Carry over the duodeck binary (installed into the recovery account's
+# home at image build time, so it is not part of the rendered overlay).
+ALARM_DUODECK_BIN="${DUO_ALARM_DUODECK_BIN:-/home/alarm/.local/bin/duodeck}"
+if [[ -f "$ALARM_DUODECK_BIN" ]]; then
+    install -d -m 0755 "$target_home/.local/bin"
+    install -m 0755 "$ALARM_DUODECK_BIN" "$target_home/.local/bin/duodeck"
+    if [[ "${DUO_RENDER_NO_CHOWN:-0}" != "1" ]]; then
+        chown "$user:$user" "$target_home/.local/bin/duodeck"
+    fi
+fi
+
+# Carry over the recovery account's SSH authorized_keys (the rendered
+# overlay intentionally ships none) so the owner can be reached by key.
+ALARM_AUTHKEYS="${DUO_ALARM_AUTHKEYS:-/home/alarm/.ssh/authorized_keys}"
+if [[ -f "$ALARM_AUTHKEYS" ]]; then
+    install -d -m 0700 "$target_home/.ssh"
+    install -m 0600 "$ALARM_AUTHKEYS" "$target_home/.ssh/authorized_keys"
+    if [[ "${DUO_RENDER_NO_CHOWN:-0}" != "1" ]]; then
+        chown -R "$user:$user" "$target_home/.ssh"
+    fi
+fi
 
 "$RUNUSER_BIN" -u "$user" -- env \
     HOME="$target_home" \

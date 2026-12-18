@@ -23,6 +23,7 @@ echo "useradd $*" >> "$STUB_LOG"
 user=""
 for a in "$@"; do user="$a"; done
 mkdir -p "$DUO_HOME_ROOT/$user"
+chmod 2775 "$DUO_HOME_ROOT/$user"
 EOF
 cat > "$stubdir/chpasswd" <<'EOF'
 #!/bin/sh
@@ -59,6 +60,10 @@ export DUO_USERADD_BIN="$stubdir/useradd"
 export DUO_CHPASSWD_BIN="$stubdir/chpasswd"
 export DUO_RUNUSER_BIN="$stubdir/runuser"
 export DUO_RENDER_NO_CHOWN=1
+printf 'ssh-ed25519 AAAAtestkey alarm@host\n' > "$tmp/alarm-authkeys"
+export DUO_ALARM_AUTHKEYS="$tmp/alarm-authkeys"
+printf 'fake-duodeck-binary\n' > "$tmp/duodeck-bin"
+export DUO_ALARM_DUODECK_BIN="$tmp/duodeck-bin"
 mkdir -p "$DUO_PROVISION_STATE" "$DUO_HOME_ROOT"
 : > "$STUB_LOG"
 
@@ -99,6 +104,11 @@ check "hosts 127.0.1.1 updated" "127.0.1.1	myhost" "$(grep '^127\.0\.1\.1' "$DUO
 check "owner record written" "ownerx" "$(awk '{print $1}' "$DUO_PROVISION_STATE/owner")"
 check "pending removed" "absent" "$(test -e "$DUO_PROVISION_STATE/pending" && echo present || echo absent)"
 check "provision-user invoked via runuser" "1" "$(grep -c 'omarchy-provision-user' "$STUB_LOG")"
+check "authorized_keys carried over" "ssh-ed25519 AAAAtestkey alarm@host" "$(cat "$DUO_HOME_ROOT/ownerx/.ssh/authorized_keys")"
+check "authorized_keys mode 600" "600" "$(stat -c %a "$DUO_HOME_ROOT/ownerx/.ssh/authorized_keys")"
+check "duodeck binary carried over" "fake-duodeck-binary" "$(cat "$DUO_HOME_ROOT/ownerx/.local/bin/duodeck")"
+check "duodeck binary mode 755" "755" "$(stat -c %a "$DUO_HOME_ROOT/ownerx/.local/bin/duodeck")"
+check "home mode normalized to 755" "755" "$(stat -c %a "$DUO_HOME_ROOT/ownerx")"
 
 # 4. already provisioned -> refuse without --force
 printf 'secretpw\n' | bash "$HELPER" othery host2 UTC >/dev/null 2>&1
