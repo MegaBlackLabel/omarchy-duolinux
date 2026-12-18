@@ -24,6 +24,10 @@ apply() {
     if debug_enabled; then
         tmp="$(mktemp)"
         printf '%s\n' "$DROPIN_CONTENT" > "$tmp"
+        if [[ -f "$STATE_DIR/owner" ]]; then
+            owner_name="$(awk '{print $1}' "$STATE_DIR/owner")"
+            [[ -n "$owner_name" ]] && printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$owner_name" >> "$tmp"
+        fi
         visudo -cf "$tmp" >/dev/null
         install -m 0440 "$tmp" "$SUDOERS_FILE"
         rm -f "$tmp"

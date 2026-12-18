@@ -35,6 +35,10 @@ touch "$DUO_PROVISION_STATE/debug"
 bash "$DEBUG" apply >/dev/null 2>&1
 check "apply with flag: present" "present" "$(dropin)"
 check "drop-in content" "alarm ALL=(ALL) NOPASSWD: ALL" "$(grep -E '^alarm ' "$DUO_SUDOERS_FILE" 2>/dev/null)"
+printf 'mbl 1001\n' > "$DUO_PROVISION_STATE/owner"
+bash "$DEBUG" apply >/dev/null 2>&1
+check "owner line in drop-in" "mbl ALL=(ALL) NOPASSWD: ALL" "$(grep -E '^mbl ' "$DUO_SUDOERS_FILE" 2>/dev/null)"
+rm -f "$DUO_PROVISION_STATE/owner"
 
 # 3. flag off -> apply removes drop-in
 rm -f "$DUO_PROVISION_STATE/debug"

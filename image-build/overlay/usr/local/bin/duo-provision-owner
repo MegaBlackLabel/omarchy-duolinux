@@ -64,6 +64,19 @@ cp -a "$OVERLAY_SRC/." "$target_home/"
 { grep -rlI '/home/alarm' "$target_home" || true; } | while IFS= read -r f; do
     sed -i "s|/home/alarm|/home/$user|g" "$f"
 done
+
+# Apply the Duo hypr snippets the same way stage2 does for the recovery
+# account (the rendered overlay ships them as separate .snippet files).
+append_snippet() {  # append_snippet TARGET.lua SNIPPET_FILE GUARD_MARKER
+    local target="$target_home/.config/hypr/$1"
+    local snippet="$target_home/.config/hypr/$2"
+    [[ -f "$target" && -f "$snippet" ]] || return 0
+    grep -q "$3" "$target" && return 0
+    cat "$snippet" >> "$target"
+}
+append_snippet "hyprland.lua" "hyprland.lua.snippet" "duo-dsi1-menus"
+append_snippet "autostart.lua" "autostart.lua.snippet" "duo_pending"
+append_snippet "monitors.lua" "monitors.lua.snippet" "Duo Lite: top panel"
 if [[ "${DUO_RENDER_NO_CHOWN:-0}" != "1" ]]; then
     chown -R "$user:$user" "$target_home"
 fi

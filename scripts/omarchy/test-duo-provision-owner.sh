@@ -43,6 +43,11 @@ mkdir -p "$ovsrc/.config/hypr" "$ovsrc/.local/bin"
 printf 'exec /home/alarm/.local/bin/duo-duodeck.sh\n' > "$ovsrc/.config/hypr/autostart.lua"
 printf '#!/bin/sh\necho /home/alarm/data\n' > "$ovsrc/.local/bin/duo-test"
 chmod +x "$ovsrc/.local/bin/duo-test"
+for pair in "hyprland.lua:duo-dsi1-menus" "autostart.lua:duo_pending" "monitors.lua:Duo Lite: top panel"; do
+    name="${pair%%:*}"; marker="${pair#*:}"
+    printf -- '-- stock %s\n' "$name" > "$ovsrc/.config/hypr/$name"
+    printf -- '-- snippet %s\n' "$marker\n" > "$ovsrc/.config/hypr/$name.snippet"
+done
 
 # fixtures: autologin template (mirror of the shipped file's shape)
 printf '[Service]\nExecStart=\nExecStart=-/sbin/agetty -o "-p -f -- \\\\u" --noclear --autologin alarm %%I $TERM\n' > "$tmp/autologin.conf"
@@ -108,6 +113,9 @@ check "authorized_keys carried over" "ssh-ed25519 AAAAtestkey alarm@host" "$(cat
 check "authorized_keys mode 600" "600" "$(stat -c %a "$DUO_HOME_ROOT/ownerx/.ssh/authorized_keys")"
 check "duodeck binary carried over" "fake-duodeck-binary" "$(cat "$DUO_HOME_ROOT/ownerx/.local/bin/duodeck")"
 check "duodeck binary mode 755" "755" "$(stat -c %a "$DUO_HOME_ROOT/ownerx/.local/bin/duodeck")"
+check "hyprland snippet appended" "1" "$(grep -c duo-dsi1-menus "$DUO_HOME_ROOT/ownerx/.config/hypr/hyprland.lua")"
+check "autostart snippet appended" "1" "$(grep -c duo_pending "$DUO_HOME_ROOT/ownerx/.config/hypr/autostart.lua")"
+check "monitors snippet appended" "1" "$(grep -c 'Duo Lite: top panel' "$DUO_HOME_ROOT/ownerx/.config/hypr/monitors.lua")"
 check "home mode normalized to 755" "755" "$(stat -c %a "$DUO_HOME_ROOT/ownerx")"
 
 # 4. already provisioned -> refuse without --force
