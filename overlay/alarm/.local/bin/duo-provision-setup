@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# duo-provision-setup — first-boot owner setup TUI (provisioning Phase 3).
+# Launched fullscreen in foot by the pending branch of autostart.lua.
+# Collects username/password/identity/timezone with the shared Omarchy
+# setup form, then hands off to the root helper duo-provision-owner
+# (scoped NOPASSWD sudoers entry). On success the helper clears pending,
+# switches autologin to the new owner, and this script reboots into it.
+set -uo pipefail
+
+source /usr/share/omarchy/install/provisioning/setup-form.sh
+
+# Caller-supplied validation feedback for the form prompts.
+notice() {
+    printf '\n%s\n' "$1"
+    sleep "${2:-2}"
+}
+
+run_form() {
+    local status=0
+    omarchy_prompt_username && status=0 || status=$?
+    case $status in
+        0) ;;
+        1) return 1 ;;
+        130) return 130 ;;
+        *) return $status ;;
+    esac
+    omarchy_prompt_password && status=0 || status=$?
+    case $status in
+        0) ;;
+        1) return 1 ;;
+        130) return 130 ;;
+        *) return $status ;;
+    esac
+    omarchy_prompt_identity && status=0 || status=$?
+    case $status in
+        0) ;;
+        1) return 1 ;;
+        130) return 130 ;;
+        *) return $status ;;
+    esac
+    omarchy_prompt_timezone && status=0 || status=$?
+    case $status in
+        0) ;;
+        1) return 1 ;;
+        130) return 130 ;;
+        *) return $status ;;
+    esac
+    return 0
+}
+
+while true; do
+    run_form
+    st=$?
+    case $st in
+        0) break ;;
+        130)
+            echo "Setup cancelled. Boot again to retry."
+            sleep 2
+            exit 0
+            ;;
+        *) continue ;;
+    esac
+done
+
+# omarchy_generate_hostname sets $hostname directly (no stdout).
+omarchy_generate_hostname
+[[ "$hostname" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || hostname="duolite"
+
+printf '\nCreating owner %s (hostname %s, timezone %s)...\n' \
+    "$username" "$hostname" "$timezone"
+if ! printf '%s\n' "$password" | sudo /usr/local/bin/duo-provision-owner \
+        "$username" "$hostname" "$timezone" "$full_name"; then
+    echo
+    echo "Owner creation failed (see above). Press Enter to retry, Ctrl+C to abort."
+    read -r _
+    exec "$0"
+fi
+
+echo
+echo "Owner $username created (hostname $hostname)."
+echo "Press Enter to reboot into the new account..."
+read -r _ || true
+systemctl reboot || sudo systemctl reboot

@@ -1,5 +1,13 @@
 -- Append to ~/.config/hypr/autostart.lua (live backup: autostart.lua.bak-wvkbd):
 o.launch_on_start("/home/alarm/.local/bin/duo-duodeck.sh")
--- duo.lock clone install/refresh (idempotent) and the login lock.
-o.launch_on_start("/home/alarm/.local/bin/duo-lock-install")
-o.launch_on_start("/home/alarm/.local/bin/duo-lock-at-start")
+-- Provisioning setup session: while pending, show the setup TUI instead of
+-- the lock install/at-start launches (duodeck above still provides input).
+local duo_pending = io.open("/var/lib/duo/provisioning/pending", "r")
+if duo_pending then
+  duo_pending:close()
+  o.launch_on_start("alacritty -e /home/alarm/.local/bin/duo-provision-setup")
+else
+  -- duo.lock clone install/refresh (idempotent) and the login lock.
+  o.launch_on_start("/home/alarm/.local/bin/duo-lock-install")
+  o.launch_on_start("/home/alarm/.local/bin/duo-lock-at-start")
+end

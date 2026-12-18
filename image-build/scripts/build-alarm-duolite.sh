@@ -559,6 +559,12 @@ build_rootfs() {
         log "WARN: user overlay dir $USER_OVERLAY not found"
     fi
 
+    # Pristine user-overlay copy for duo-provision-owner rendering (Phase 3).
+    if [ -d "$USER_OVERLAY" ]; then
+        sudo mkdir -p "$ROOT/usr/local/share/duo-user-overlay"
+        sudo cp -a "$USER_OVERLAY/." "$ROOT/usr/local/share/duo-user-overlay/"
+    fi
+
     log "Installing duodeck/duopad binaries from $WORK (build or copy from live device first)"
     for b in duodeck duopad; do
         if [ -f "$WORK/$b" ]; then
@@ -615,7 +621,7 @@ pacman -S --noconfirm --needed --disable-sandbox \
     usbutils htop vim nano less git wget curl rsync man-db bash-completion \
     zram-generator alsa-utils alsa-ucm-conf pipewire wireplumber pipewire-pulse \
     brightnessctl xz zstd libgudev \
-    socat xdg-terminal-exec dconf upower plymouth tailscale \
+    socat xdg-terminal-exec xdg-user-dirs dconf upower plymouth tailscale \
     fcitx5 fcitx5-mozc thunar thunar-volman gvfs
 
 # Locale / TZ / hostname

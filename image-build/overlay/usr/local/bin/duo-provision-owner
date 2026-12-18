@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# duo-provision-owner — provisioning Phase 3 root helper
+# (docs/user-provisioning.md §3.2). Run as root by the setup session
+# (duo-provision-setup) after the form collects answers:
+#
+#   duo-provision-owner [--force] USER HOSTNAME TIMEZONE [FULL_NAME]
+#   <password on stdin, first line>
+#
+# Creates the owner account, renders the Duo user overlay into the new
+# home (/home/alarm references rewritten), finalizes via
+# omarchy-provision-user --first-install, switches getty autologin to the
+# owner, records the owner, clears pending. Does NOT reboot; the setup
+# driver offers the reboot.
+set -euo pipefail
+
+STATE_DIR="${DUO_PROVISION_STATE:-/var/lib/duo/provisioning}"
+OVERLAY_SRC="${DUO_OVERLAY_SRC:-/usr/local/share/duo-user-overlay}"
+HOME_ROOT="${DUO_HOME_ROOT:-/home}"
+AUTOLOGIN_CONF="${DUO_AUTOLOGIN_CONF:-/etc/systemd/system/getty@tty1.service.d/autologin.conf}"
+HOSTNAME_FILE="${DUO_HOSTNAME_FILE:-/etc/hostname}"
+LOCALTIME_LINK="${DUO_LOCALTIME_LINK:-/etc/localtime}"
+TZDIR="${DUO_TZDIR:-/usr/share/zoneinfo}"
+USERADD_BIN="${DUO_USERADD_BIN:-useradd}"
+CHPASSWD_BIN="${DUO_CHPASSWD_BIN:-chpasswd}"
+RUNUSER_BIN="${DUO_RUNUSER_BIN:-runuser}"
+
+force=0
+[[ "${1:-}" == "--force" ]] && { force=1; shift; }
+user="${1:-}"
+hostname="${2:-}"
+timezone="${3:-}"
+full_name="${4:-}"
+
+die() { echo "duo-provision-owner: $*" >&2; exit 1; }
+
+[[ -s /dev/stdin ]] || true
+IFS= read -r password || true
+[[ -n "$password" ]] || die "empty password on stdin"
+
+[[ "$user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "invalid username: $user"
+case "$user" in
+    alarm|root) die "reserved username: $user" ;;
+esac
+if id "$user" >/dev/null 2>&1; then
+    die "user already exists: $user"
+fi
+[[ "$hostname" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "invalid hostname: $hostname"
+[[ -f "$TZDIR/$timezone" ]] || die "unknown timezone: $timezone"
+[[ -d "$OVERLAY_SRC" ]] || die "overlay source missing: $OVERLAY_SRC"
+
+install -d -m 0711 "$STATE_DIR"
+if [[ -f "$STATE_DIR/owner" && $force -ne 1 ]]; then
+    die "already provisioned ($(awk '{print $1}' "$STATE_DIR/owner")); use --force to re-provision"
+fi
+
+"$USERADD_BIN" -m -G wheel,video,audio,input -s /bin/bash "$user"
+if ! printf '%s:%s\n' "$user" "$password" | "$CHPASSWD_BIN" -c YESCRYPT 2>/dev/null; then
+    printf '%s:%s\n' "$user" "$password" | "$CHPASSWD_BIN" -c SHA512
+fi
+
+target_home="$HOME_ROOT/$user"
+mkdir -p "$target_home"
+cp -a "$OVERLAY_SRC/." "$target_home/"
+{ grep -rlI '/home/alarm' "$target_home" || true; } | while IFS= read -r f; do
+    sed -i "s|/home/alarm|/home/$user|g" "$f"
+done
+if [[ "${DUO_RENDER_NO_CHOWN:-0}" != "1" ]]; then
+    chown -R "$user:$user" "$target_home"
+fi
+
+"$RUNUSER_BIN" -u "$user" -- env \
+    HOME="$target_home" \
+    PATH="/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/share/omarchy/bin" \
+    omarchy-provision-user --first-install
+
+printf '%s\n' "$hostname" > "$HOSTNAME_FILE"
+HOSTS_FILE="${DUO_HOSTS_FILE:-/etc/hosts}"
+if [[ -f "$HOSTS_FILE" ]]; then
+    if grep -qE '^127\.0\.1\.1' "$HOSTS_FILE"; then
+        sed -i -E "s/^127\\.0\\.1\\.1.*/127.0.1.1\t$hostname/" "$HOSTS_FILE"
+    else
+        printf '127.0.1.1\t%s\n' "$hostname" >> "$HOSTS_FILE"
+    fi
+fi
+ln -sf "$TZDIR/$timezone" "$LOCALTIME_LINK"
+
+install -d -m 0755 "$(dirname "$AUTOLOGIN_CONF")"
+{
+    printf '[Service]\n'
+    printf 'ExecStart=\n'
+    printf 'ExecStart=-/sbin/agetty -o "-p -f -- \\\\u" --noclear --autologin %s %%I $TERM\n' "$user"
+} > "$AUTOLOGIN_CONF.tmp"
+install -m 0644 "$AUTOLOGIN_CONF.tmp" "$AUTOLOGIN_CONF"
+rm -f "$AUTOLOGIN_CONF.tmp"
+
+uid="$(stat -c %u "$target_home")"
+printf '%s %s\n' "$user" "$uid" > "$STATE_DIR/owner"
+rm -f "$STATE_DIR/pending"
+
+echo "duo-provision-owner: owner $user created (uid $uid), autologin switched, pending cleared"

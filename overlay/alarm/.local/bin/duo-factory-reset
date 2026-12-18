@@ -34,7 +34,7 @@ if [ "$mode" = user ]; then
     read -r answer
     [ "$answer" = "wipe" ] || { echo "aborted" >&2; exit 1; }
   fi
-  "$sudo_cmd" install -d -m 0700 "$state_dir"
+  "$sudo_cmd" install -d -m 0711 "$state_dir"
   printf '' | "$sudo_cmd" tee "$state_dir/wipe-pending" >/dev/null
   printf '' | "$sudo_cmd" tee "$state_dir/pending" >/dev/null
   echo "wipe scheduled: reboot to run duo-provision-reset"
