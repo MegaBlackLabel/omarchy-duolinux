@@ -88,6 +88,16 @@ PY
   echo "IgnorePkg set"
 fi
 
+# Fewer parallel downloads: the USB-gadget/WiFi path resets under load.
+if grep -q '^ParallelDownloads' /etc/pacman.conf; then
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "[dry-run] would set ParallelDownloads=2 in /etc/pacman.conf"
+  else
+    sed -i 's/^ParallelDownloads = .*/ParallelDownloads = 2/' /etc/pacman.conf
+    echo "ParallelDownloads=2 set"
+  fi
+fi
+
 # ---------------------------------------------------------------------------
 # 3. Omarchy signing key
 # ---------------------------------------------------------------------------
