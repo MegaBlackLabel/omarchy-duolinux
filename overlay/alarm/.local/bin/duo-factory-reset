@@ -2,8 +2,9 @@
 # duo-factory-reset --settings: reset Duo lock/settings state to defaults.
 # Deletes the unlock pattern (the next lock becomes first-time set mode)
 # and restores lock.conf / shell idle defaults. User data is kept.
-# A full user wipe (--user) is designed in docs/user-provisioning.md §3.4
-# but not implemented yet (it depends on the provisioning flow).
+# --user schedules the two-stage owner wipe of docs/user-provisioning.md
+# §3.4: writes wipe-pending + pending under /var/lib/duo/provisioning;
+# duo-provision-reset.service performs the deletion on next boot.
 set -euo pipefail
 
 lock_conf="${DUO_LOCK_CONF:-$HOME/.config/duo/lock.conf}"
@@ -16,15 +17,30 @@ mode=settings
 for arg in "$@"; do
   case "$arg" in
     --settings) mode=settings ;;
-    --user)
-      echo "duo-factory-reset: --user (full user wipe) is not implemented yet;" >&2
-      echo "see docs/user-provisioning.md §3.4 (depends on provisioning)." >&2
-      exit 1
-      ;;
+    --user) mode=user ;;
     --yes) assume_yes=1 ;;
-    *) echo "usage: duo-factory-reset [--settings] [--yes]" >&2; exit 2 ;;
+    *) echo "usage: duo-factory-reset [--settings|--user] [--yes]" >&2; exit 2 ;;
   esac
 done
+
+if [ "$mode" = user ]; then
+  state_dir="${DUO_PROVISION_STATE:-/var/lib/duo/provisioning}"
+  if ! "$sudo_cmd" test -f "$state_dir/owner"; then
+    echo "duo-factory-reset: no provisioned owner recorded in $state_dir/owner; nothing to wipe" >&2
+    exit 1
+  fi
+  if [ "$assume_yes" -ne 1 ]; then
+    printf 'Wipe the provisioned owner account on next boot? Type "wipe" to continue: '
+    read -r answer
+    [ "$answer" = "wipe" ] || { echo "aborted" >&2; exit 1; }
+  fi
+  "$sudo_cmd" install -d -m 0700 "$state_dir"
+  printf '' | "$sudo_cmd" tee "$state_dir/wipe-pending" >/dev/null
+  printf '' | "$sudo_cmd" tee "$state_dir/pending" >/dev/null
+  echo "wipe scheduled: reboot to run duo-provision-reset"
+  echo "  (owner deleted, machine-id/host keys regenerated, setup pending)"
+  exit 0
+fi
 
 if [ "$assume_yes" -ne 1 ]; then
   printf 'Reset unlock pattern and Duo lock settings to defaults? Type "reset" to continue: '

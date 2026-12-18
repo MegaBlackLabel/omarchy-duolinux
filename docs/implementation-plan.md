@@ -93,7 +93,7 @@
 - [ ] duosteam でのゲーム起動確認（Hangover Wine 11.16 + FEX arm64ecfex をクロスビルドしてテストSDに導入済み。x86_64 PE のスモークテストはプロセス起動を確認。実際のゲーム起動は未確認。公式 ARM64 ベータ Steam クライアント（`steam_client_publicbeta_linuxarm64`）も試行したが、本体が `caspal`（ARMv8.1 LSE）命令で SIGILL し、ARMv8.0 の Kryo 260 では起動不可の結論（2026-12-17））
 - [x] agent-usage ウィジェットの CPU スピン調査（原因: agents パネルの 900秒毎フルスイープ（約18秒CPU）と、到達できないプロバイダ向けの30秒リトライ（retryAdvised、フレッシュ環境では agy のみ該当）。常駐スピンではなくバースト型だった。対策: `scripts/omarchy/disable-agents-panel.sh` で `omarchy.agents` を `disabledPlugins` に入れてパネル自体を停止（post-stage2 手順に追加）。2026-12-17 適用・spawnゼロを確認）
 - [ ] ライブSDへの焼き込み（テストSDで検証済みの v021 イメージをライブカードへ。実施タイミングはオーナー判断）
-- [ ] provisioning 実装（Phase 1〜5。`duo.nolock` 起動エントリと idle ロック方針の決定を含む。設計は `docs/user-provisioning.md`）
+- [ ] provisioning 実装（Phase 1 のリセット基盤は実装・デバイス検証済み: 状態フラグ＋`duo-provision-reset.service`＋`duo-factory-reset --user`。2026-12-18 テストユーザーで検証（削除・machine-id/SSH鍵再生成・pending残存を確認）。残り Phase 2〜5。`duo.nolock` 起動エントリと idle ロック方針の決定を含む。設計は `docs/user-provisioning.md`）
 
 ## 引き継ぎ / ドキュメント
 

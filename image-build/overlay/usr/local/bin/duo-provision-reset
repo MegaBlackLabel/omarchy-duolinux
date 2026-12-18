@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# duo-provision-reset — provisioning Phase 1 (docs/user-provisioning.md §3.4).
+# Runs once at boot, before getty/sshd, only when wipe-pending exists
+# (written by `duo-factory-reset --user` + reboot):
+#   - delete the provisioned owner account (ext4: deletion, not erasure)
+#   - regenerate machine-id, SSH host keys
+#   - drop NetworkManager connections and the hostname
+#   - remove debug NOPASSWD sudoers drop-ins
+#   - leave `pending` for the setup session (Phase 3, not yet implemented)
+# Idempotent and safe to leave enabled permanently: without wipe-pending
+# it exits immediately.
+set -euo pipefail
+
+STATE="/var/lib/duo/provisioning"
+[[ -e "$STATE/wipe-pending" ]] || exit 0
+rm -f "$STATE/wipe-pending"
+
+if [[ -f "$STATE/owner" ]]; then
+    owner="$(awk '{print $1}' "$STATE/owner")"
+    if [[ -n "$owner" ]] && id "$owner" >/dev/null 2>&1; then
+        userdel -r "$owner" || true
+    fi
+    rm -f "$STATE/owner"
+fi
+
+rm -f /etc/machine-id
+systemd-machine-id-setup
+
+rm -f /etc/ssh/ssh_host_*
+
+rm -rf /etc/NetworkManager/system-connections
+mkdir -p /etc/NetworkManager/system-connections
+chmod 700 /etc/NetworkManager/system-connections
+
+printf 'alarm\n' > /etc/hostname
+
+rm -f /etc/sudoers.d/zz-alarm-nopasswd /etc/sudoers.d/alarm-nopasswd
+
+touch "$STATE/pending"
+echo "duo-provision-reset: wipe complete, pending setup"

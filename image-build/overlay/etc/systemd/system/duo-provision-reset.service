@@ -1,0 +1,13 @@
+[Unit]
+Description=Duo provisioning owner wipe (runs once when wipe-pending exists)
+ConditionPathExists=/var/lib/duo/provisioning/wipe-pending
+After=systemd-tmpfiles-setup.service local-fs.target
+Before=getty@tty1.service sshd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/duo-provision-reset
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
