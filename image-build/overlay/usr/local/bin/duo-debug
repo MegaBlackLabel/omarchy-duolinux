@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# duo-debug — provisioning Phase 2 debug mode (docs/user-provisioning.md §3.5).
+#
+# Debug is ON when /var/lib/duo/provisioning/debug exists OR the kernel
+# cmdline contains duo.debug=1 (boot entry variant, needs owner-approved
+# boot partition write). While on, alarm gets a NOPASSWD sudoers drop-in;
+# while off the drop-in is removed. duo-provision-reset also removes it on
+# owner wipe. Run on/off/apply as root (sudo duo-debug on).
+#
+# Usage: duo-debug on|off|apply|status
+set -euo pipefail
+
+STATE_DIR="${DUO_PROVISION_STATE:-/var/lib/duo/provisioning}"
+SUDOERS_FILE="${DUO_SUDOERS_FILE:-/etc/sudoers.d/zz-alarm-nopasswd}"
+CMDLINE_FILE="${DUO_CMDLINE_FILE:-/proc/cmdline}"
+DROPIN_CONTENT='alarm ALL=(ALL) NOPASSWD: ALL'
+
+debug_enabled() {
+    [[ -e "$STATE_DIR/debug" ]] && return 0
+    grep -q 'duo\.debug=1' "$CMDLINE_FILE" 2>/dev/null
+}
+
+apply() {
+    if debug_enabled; then
+        tmp="$(mktemp)"
+        printf '%s\n' "$DROPIN_CONTENT" > "$tmp"
+        visudo -cf "$tmp" >/dev/null
+        install -m 0440 "$tmp" "$SUDOERS_FILE"
+        rm -f "$tmp"
+    else
+        rm -f "$SUDOERS_FILE"
+    fi
+}
+
+case "${1:-apply}" in
+    on)
+        install -d -m 0700 "$STATE_DIR"
+        touch "$STATE_DIR/debug"
+        apply
+        ;;
+    off)
+        rm -f "$STATE_DIR/debug"
+        apply
+        ;;
+    apply)
+        apply
+        ;;
+    status)
+        if debug_enabled; then echo "debug: on"; else echo "debug: off"; fi
+        if [[ -e "$SUDOERS_FILE" ]]; then echo "dropin: present"; else echo "dropin: absent"; fi
+        ;;
+    *)
+        echo "usage: duo-debug on|off|apply|status" >&2
+        exit 2
+        ;;
+esac

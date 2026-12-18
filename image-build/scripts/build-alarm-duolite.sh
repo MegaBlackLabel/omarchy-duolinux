@@ -663,7 +663,7 @@ test -s "/usr/lib/modules/$DUO_KVER/modules.dep"
 systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
     qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget duo-pattern \
     duo-firstboot duo-bottom-detect duo-diag duo-plymouth-hold duo-bottom-bl-on.timer \
-    duo-provision-reset
+    duo-provision-reset duo-debug-mode
 systemctl mask plymouth-quit.service plymouth-quit-wait.service 2>/dev/null || true
 
 # Startup lock is on by default (duo-lock-at-start checks this marker).

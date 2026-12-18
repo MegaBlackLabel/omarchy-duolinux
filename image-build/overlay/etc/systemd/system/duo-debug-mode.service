@@ -1,0 +1,12 @@
+[Unit]
+Description=Duo debug mode sync (NOPASSWD drop-in follows debug flag/cmdline)
+After=systemd-tmpfiles-setup.service local-fs.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/duo-debug apply
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
