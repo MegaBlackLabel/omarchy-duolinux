@@ -32,7 +32,7 @@ rm -rf /etc/NetworkManager/system-connections
 mkdir -p /etc/NetworkManager/system-connections
 chmod 700 /etc/NetworkManager/system-connections
 
-printf 'alarm\n' > /etc/hostname
+printf 'duolite\n' > /etc/hostname
 
 rm -f /etc/sudoers.d/zz-alarm-nopasswd /etc/sudoers.d/alarm-nopasswd
 
