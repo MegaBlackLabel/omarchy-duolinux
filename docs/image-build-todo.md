@@ -122,7 +122,12 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   Hangover Wine 11.16 + FEX arm64ecfex.dll were cross-built (ALARM chroot
   on the build host, i386 archs dropped) and deployed to /usr/local on
   2026-12-17; an x86_64 smoke PE (PuTTY) ran under it via duosteam-run.
-  Real game test still pending.
+  Real game test still pending. Game execution deferred (2026-12-18):
+  on the VA48 kernel (7.2.11-nf-va48-a73-p3) x86_64 PE under FEX hangs
+  in wineboot (setupapi INF step; the same binaries worked on the
+  non-VA48 7.2.11-nf kernel), and this build dropped i386 (the downloaded
+  title is 32-bit). Revisit path: rebuild with i386 + wowbox64 on a
+  non-VA48 kernel image.
 - Session autostart gap (found 2026-12-16): a fresh image boots to an
   autologin tty1 shell without Hyprland. The wayland-wm user service fails
   in uwsm env-preloader (ENOTTY determining the VT session) when started
