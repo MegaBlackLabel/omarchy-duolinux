@@ -139,7 +139,14 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   instruction, LSE class) under both duosteam-run and direct wine; the
   earlier launch success used a partially initialized prefix. Suspected
   FEX build host-feature mismatch for Kryo 260 (ARMv8.0), not a kernel
-  7.3.8 regression.
+  7.3.8 regression. Same day: rebuilt FEX with
+  `-DTUNE_ARCH=armv8-a -DTUNE_CPU=none -DENABLE_LTO=OFF` (bylaws
+  llvm-mingw 20250920); the old dll carried 216 LSE instructions
+  (caspal/ldaddal/…), the rebuilt one has zero. PuTTY then launched
+  and rendered its window on a fully initialized prefix. Build tree:
+  `~/hangover-src/fex/build_ec_v8a`; updated install tarball:
+  `~/hangover-build/hangover-install-v8a.tar.gz` (libarm64ecfex.dll
+  sha256 `c504ebe1...`).
 - Session autostart gap (found 2026-12-16): a fresh image boots to an
   autologin tty1 shell without Hyprland. The wayland-wm user service fails
   in uwsm env-preloader (ENOTTY determining the VT session) when started
