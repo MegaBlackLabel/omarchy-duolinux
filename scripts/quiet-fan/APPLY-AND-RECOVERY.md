@@ -13,7 +13,6 @@ Status: PREPARED ONLY. Do not run the apply steps until 開発者 explicitly
 approves writing the SD boot partition (`/boot`, mmcblk0p1, label ROCKNIX).
 
 Never touch eMMC (`mmcblk1`, Android, ABL, mmcblk1p88, etc.).
-Never write files onto zx01's disk; stream through it.
 Do not auto-reboot; confirm after the copy verifies.
 
 ## What changes
@@ -60,7 +59,7 @@ Do not reboot until 開発者 confirms the install hash.
 
 ### A. On-device backup + hash gate
 
-    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
+    ssh -o ConnectTimeout=40 -o BatchMode=yes alarm@100.73.141.10 sudo -n bash -s << 'ENDREMOTE'
     set -euo pipefail
     SRC=/boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb
     STOCK_HASH=c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9
@@ -79,9 +78,9 @@ Do not reboot until 開発者 confirms the install hash.
     echo BACKUP_OK
     ENDREMOTE
 
-### B. Stream the new DTB through zx01 (no zx01 disk write) into /tmp on STORAGE
+### B. Stream the new DTB directly to /tmp on STORAGE
 
-    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 "sudo -n tee /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb >/dev/null && sudo -n sha256sum /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb"' \
+    ssh -o ConnectTimeout=40 -o BatchMode=yes alarm@100.73.141.10 "sudo -n tee /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb >/dev/null && sudo -n sha256sum /tmp/sm6125-retroid-pocket-duo-lite-quiet.dtb" \
       < /workspace/duolite-sd/quiet-fan/artifacts/sm6125-retroid-pocket-duo-lite-quiet.dtb
 
 Expect:
@@ -90,7 +89,7 @@ Expect:
 
 ### C. Install onto the FAT boot partition (still no reboot)
 
-    ssh -o ConnectTimeout=40 zx01 'ssh -o ConnectTimeout=20 -o BatchMode=yes alarm@10.55.0.1 sudo -n bash -s' << 'ENDREMOTE'
+    ssh -o ConnectTimeout=40 -o BatchMode=yes alarm@100.73.141.10 sudo -n bash -s << 'ENDREMOTE'
     set -euo pipefail
     NEW_HASH=3180ef29f6ef2e66d60b77b75d774d6f91825e894484842e4d26503e1d8cb0a0
     STOCK_HASH=c3c1635a15f6ee05985236d9d7af83028ca9edf556cffcfd1882e80b93667cc9

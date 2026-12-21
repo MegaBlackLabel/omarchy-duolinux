@@ -9,5 +9,5 @@ if [ "${APPLY_QUIET_FAN:-}" != "yes" ]; then
   exit 2
 fi
 echo "This wrapper is a reminder only. Use the command blocks in APPLY-AND-RECOVERY.md"
-echo "so the DTB is streamed through zx01 and hashed at each step."
+echo "so the DTB is streamed directly to the Duo and hashed at each step."
 exit 2

@@ -45,26 +45,23 @@ Sibling repo: https://github.com/MegaBlackLabel/omarchy-duodeck
 
 ## Device access
 
-Typical hop (dev host **zx01**, the developer's login — do **not** probe other usernames, zx01 has fail2ban):
+Typical access from a dev host (direct over Tailscale):
 
 ```
-ssh -o ConnectTimeout=60 zx01 'ssh -o BatchMode=yes alarm@100.73.141.10 bash -s' < script
+ssh -o ConnectTimeout=60 -o BatchMode=yes alarm@100.73.141.10 bash -s < script
 ```
 
 - Duo Lite on Tailscale: `100.73.141.10` (hostname `duo-lite` / `duolite`). User `alarm`. `sudo -n` works on the live install.
-- zx01 on Tailscale: `100.67.19.52`.
 - LAN Wi-Fi fallback used in this project: `192.168.1.231`.
 - USB gadget fallback: device `10.55.0.1`, PC side `10.55.0.2/24` (the Stage B image overlay’s sshd listens only on `10.55.0.1`; the live install also has Tailscale / Wi-Fi access).
 
 These addresses are private LAN / tailnet only. Never add passwords, SSH private keys, API tokens, or `OPENCODE_GO_API_KEY` to the repo or to chat.
 
-The owner often works from **k12**. A checkout for other agents was requested at `~/develop/omarchy-duolinux` on zx01. Confirm before writing anywhere else on zx01 or on macbook.
-
-If a box → zx01 SSH hop is wedged, the box uses userspace tailscaled (`/home/box/tailscale/tailscaled --tun=userspace-networking` with state under `/home/box/tailscale-state/`). Restart that daemon only on the box, not on zx01, and only if needed.
+The owner often works from **k12**. Confirm before writing on other hosts (k12, macbook).
 
 ## Build environment
 
-Build on the Ubuntu dev host (**zx01**), not on the Duo. The Duo only
+Build on a dev host (the local workstation), not on the Duo. The Duo only
 receives the finished binary.
 
 - Installed 2026-12-07: `build-essential`, `pkg-config`, `gcc-aarch64-linux-gnu`,
@@ -128,8 +125,7 @@ See `docs/quiet-boot.md` and `scripts/quiet-boot/`.
 
 - **No ABL / OpenABL rewrite, and no eMMC (`mmcblk1`) writes**, without a confirmed backup, a recovery path, and **explicit owner approval**. Moving the install to eMMC would wipe Android. The owner handles OpenABL; agents do not flash it.
 - **Ask before changing** Hyprland config, autostart, or boot files on the device, unless the owner already asked for that specific fix.
-- Confirm before changing anything on **zx01** or **macbook**, except the zx01 path the owner already authorized.
-- Do not guess usernames on zx01 (fail2ban).
+- Confirm before changing anything on **k12** or **macbook**.
 - Do not touch eMMC even when an SD path looks similar (`mmcblk0` is the SD card: p1 `ROCKNIX` FAT `/boot`, p2 `STORAGE` root). Quiet-fan / quiet-boot writes, when approved, target the SD boot partition only.
 - Never commit or print passwords, private keys, or API tokens. Default first-boot credentials are not recorded in this repo; the live `alarm` password was changed on first login.
 
@@ -161,4 +157,4 @@ See `docs/implementation-plan.md` and `docs/image-build-todo.md` for the full ch
 
 ## Handoff convention
 
-Work in Japanese with the owner unless they ask otherwise. Do not write to the Duo, zx01 (outside an authorized path), or this repo without a clear request. Prefer updating the repo to match the live device rather than overwriting live files with a stale overlay.
+Work in Japanese with the owner unless they ask otherwise. Do not write to the Duo or this repo without a clear request. Prefer updating the repo to match the live device rather than overwriting live files with a stale overlay.

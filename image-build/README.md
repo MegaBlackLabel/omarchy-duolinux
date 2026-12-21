@@ -55,16 +55,16 @@ Do not commit images, tarballs, or firmware dumps. On the box they remain at:
 | duolinux v0.1.0 `duolinux-v0.1.0-duol-sd.img.xz` | `d0690bee752e700c66b02e61bca0ce63e0948fa7c9a146de680dd8c682cb628f` | ~2.6 GiB | `/workspace/duolite-sd/downloads/duolinux-v0.1.0-duol-sd.img.xz` |
 | duolinux v0.1.0 uncompressed `.img` | `9a7fe806ecc7fabb28fc8ddb85d6d3b197effae07dfdbdd26da1fc2aa4c602db` | ~12.2 GiB | `/workspace/duolite-sd/downloads/duolinux-v0.1.0-duol-sd.img` |
 | ALARM tarball | (see the file on the box) | ~0.8 GiB | `/workspace/duolite-sd/downloads/ArchLinuxARM-aarch64-latest.tar.gz` |
-| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img` | `f6632ccb20de2634fa16b864e2e90397187e17eb42beac33bdc890e7cf96152d` | 8 GiB | `~/duolite-sd/work/alarm-duolite-sd.img` on zx01 |
-| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.xz` | `40169139928d3b0b0c1077acf259abeef6d0e41032e5fd7d87a9e041f3ae5d61` | ~980 MiB | `~/duolite-sd/work/alarm-duolite-sd.img.xz` on zx01 |
-| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.bmap` | `b9d749345b976baa7a8f8785497c24beb4d0bb29b7a1f3bae42fb893b7c81b16` | | `~/duolite-sd/work/alarm-duolite-sd.img.bmap` on zx01 |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img` | `f6632ccb20de2634fa16b864e2e90397187e17eb42beac33bdc890e7cf96152d` | 8 GiB | `~/duolite-sd/work/alarm-duolite-sd.img` |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.xz` | `40169139928d3b0b0c1077acf259abeef6d0e41032e5fd7d87a9e041f3ae5d61` | ~980 MiB | `~/duolite-sd/work/alarm-duolite-sd.img.xz` |
+| Stage B rebuild 2026-12-10 `alarm-duolite-sd.img.bmap` | `b9d749345b976baa7a8f8785497c24beb4d0bb29b7a1f3bae42fb893b7c81b16` | | `~/duolite-sd/work/alarm-duolite-sd.img.bmap` |
 
 The 2026-12-10 rebuild folds in the live fixes from
 `docs/image-build-todo.md` (quiet boot/fan, duodeck, lock screen, key-only
-sshd, Tailscale) and was flashed to the zx01 test SD card (`/dev/sdb`) and
+sshd, Tailscale) and was flashed to the test SD card (`/dev/sdb`) and
 verified offline. It has not been boot-tested; Omarchy stage2 is still
 pending. The build workspace moved from `/workspace/duolite-sd/` to
-`~/duolite-sd/` on zx01; `guard_path` allows both roots.
+`~/duolite-sd/`; `guard_path` allows both roots.
 
 Checksum files on the box: `/workspace/duolite-sd/work/SHA256SUMS`,
 `/workspace/duolite-sd/downloads/SHA256SUMS`,
