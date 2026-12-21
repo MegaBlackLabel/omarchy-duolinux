@@ -290,7 +290,7 @@ make_boot_fat() {
     mcopy -o -i "$boot" "$WORK/ref-boot/initrd.img" ::/initrd.img
 
     local dtb_src="$WORK/ref-boot/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb"
-    local quiet_dtb="$REPO_DIR/scripts/quiet-fan/artifacts/sm6125-retroid-pocket-duo-lite-quiet.dtb"
+    local quiet_dtb="${QUIET_DTB:-$REPO_DIR/scripts/quiet-fan/artifacts/sm6125-retroid-pocket-duo-lite-quiet.dtb}"
     if [[ -f "$dtb_src" ]]; then
         mcopy -o -i "$boot" "$dtb_src" "::/dtbs/qcom/sm6125-retroid-pocket-duo-lite.dtb.stock"
         if [[ -f "$quiet_dtb" ]]; then
@@ -321,7 +321,7 @@ make_boot_fat() {
     # Compose all text files in a temp dir (LF endings enforced below).
     local tmpd; tmpd="$(mktemp -d)"
 
-    printf 'timeout 5\ndefault alarm-duolite.conf\n' > "$tmpd/loader.conf"
+    printf 'timeout 1\ndefault alarm-duolite.conf\n' > "$tmpd/loader.conf"
     local kver=""
     kver="$("$SCRIPT_DIR/detect-kver.sh" "$WORK/ref-root/lib/modules" || "$SCRIPT_DIR/detect-kver.sh" "$WORK/ref-root/usr/lib/modules" || true)"
     [[ -n "$kver" ]] || kver="7.2.11-nf"
@@ -668,7 +668,7 @@ test -s "/usr/lib/modules/$DUO_KVER/modules.dep"
 # Enable services (symlinks only; systemd need not be PID1)
 systemctl enable NetworkManager sshd bluetooth systemd-timesyncd tailscaled \
     qrtr-ns pd-mapper rmtfs tqftpserv duo-modem duo-usb-gadget duo-pattern \
-    duo-firstboot duo-bottom-detect duo-diag duo-plymouth-hold duo-bottom-bl-on.timer \
+    duo-firstboot duo-bottom-detect duo-diag.timer duo-plymouth-hold duo-bottom-bl-on.timer \
     duo-provision-reset duo-debug-mode
 systemctl mask plymouth-quit.service plymouth-quit-wait.service 2>/dev/null || true
 
