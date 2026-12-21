@@ -260,6 +260,42 @@ PKGBUILD_EOF
   rm -rf "$SO6_DIR"
 fi
 
+# libdisplay-info.so=3 for the omarchy-repo Hyprland stack: ALARM extra now
+# ships libdisplay-info 0.4.0 (so=4) while omarchy-repo aquamarine/wlroots
+# need so=3. Build libdisplay-info 0.3.0 from source (Debian pool orig
+# tarball; freedesktop GitLab archive/clone now require auth) and package
+# it as a libdisplay-info.so.3 provider first. Coexists with the extra
+# so.4 lib under /usr/local/lib (no file overlap), like libhyprgraphics-so6.
+if pacman -Q libdisplay-info-so3 >/dev/null 2>&1; then
+  echo "libdisplay-info-so3 already installed"
+elif [ "$DRY_RUN" = "1" ]; then
+  echo "[dry-run] would build and install libdisplay-info-so3 (libdisplay-info 0.3.0)"
+else
+  run pacman --disable-sandbox -S --needed --noconfirm meson
+  LDI_DIR="$(mktemp -d)"
+  chown "$TARGET_USER" "$LDI_DIR"
+  runuser -u "$TARGET_USER" -- sh -c "cd '$LDI_DIR' && curl -fsSL -o ldi.tar.bz2 https://deb.debian.org/debian/pool/main/libd/libdisplay-info/libdisplay-info_0.3.0.orig.tar.bz2 && tar xf ldi.tar.bz2 && meson setup libdisplay-info-0.3.0/build libdisplay-info-0.3.0 >/dev/null && ninja -C libdisplay-info-0.3.0/build >/dev/null && mkdir -p stage/usr/local/lib && cp libdisplay-info-0.3.0/build/libdisplay-info.so.0.3.0 stage/usr/local/lib/ && ln -sf libdisplay-info.so.0.3.0 stage/usr/local/lib/libdisplay-info.so.3 && ln -sf libdisplay-info.so.0.3.0 stage/usr/local/lib/libdisplay-info.so"
+  cat > "$LDI_DIR/PKGBUILD" <<'PKGBUILD_EOF'
+pkgname=libdisplay-info-so3
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="libdisplay-info 0.3.0 (soname 3) built from source for omarchy hyprland"
+arch=(aarch64)
+provides=('libdisplay-info.so=3-64')
+# No conflicts/replaces: coexists with extra libdisplay-info (so.4 in
+# /usr/lib). This package only adds the so.3 compat lib under /usr/local/lib.
+package() {
+  install -Dm755 "$LDI_STAGE/libdisplay-info.so.0.3.0" "$pkgdir/usr/local/lib/libdisplay-info.so.0.3.0"
+  ln -s libdisplay-info.so.0.3.0 "$pkgdir/usr/local/lib/libdisplay-info.so.3"
+  ln -s libdisplay-info.so.0.3.0 "$pkgdir/usr/local/lib/libdisplay-info.so"
+}
+PKGBUILD_EOF
+  chown "$TARGET_USER" "$LDI_DIR/PKGBUILD"
+  runuser -u "$TARGET_USER" -- env LDI_STAGE="$LDI_DIR/stage/usr/local/lib" sh -c "cd '$LDI_DIR' && makepkg -f >/dev/null"
+  run pacman --disable-sandbox -U --noconfirm "$LDI_DIR"/libdisplay-info-so3-*.pkg.tar.*
+  rm -rf "$LDI_DIR"
+fi
+
 # Do NOT --ignore hyprgraphics here: hyprtoolkit (via hyprland-guiutils)
 # needs libhyprgraphics.so=7 from extra, while omarchy hyprland needs so.6
 # from libhyprgraphics-so6 above. They coexist (different dirs/sonames).
