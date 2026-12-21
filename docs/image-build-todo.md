@@ -127,7 +127,13 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   in wineboot (setupapi INF step; the same binaries worked on the
   non-VA48 7.2.11-nf kernel), and this build dropped i386 (the downloaded
   title is 32-bit). Revisit path: rebuild with i386 + wowbox64 on a
-  non-VA48 kernel image.
+  non-VA48 kernel image. Retested 2026-12-21 on the 7.3.8-nf-va48-a73 test
+  install (v023): PuTTY (x86_64 PE) launched under Hangover+FEX, rendered
+  its window and responded to clicks, so the VA48 wineboot hang does not
+  reproduce as a launch blocker on 7.3.8 (`wineboot --init` itself still
+  exceeds 300s with winedevice/rpcss guest errors, and a degraded SD
+  write path confounded the SD-prefix run; a tmpfs prefix gave the
+  verdict). The Steam client SIGILL (caspal LSE) remains on any kernel.
 - Session autostart gap (found 2026-12-16): a fresh image boots to an
   autologin tty1 shell without Hyprland. The wayland-wm user service fails
   in uwsm env-preloader (ENOTTY determining the VT session) when started
