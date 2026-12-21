@@ -1,13 +1,17 @@
 -- Append to ~/.config/hypr/autostart.lua (live backup: autostart.lua.bak-wvkbd):
-o.launch_on_start("/home/alarm/.local/bin/duo-duodeck.sh")
+-- exec_on_start, not launch_on_start: the uwsm app daemon rejects
+-- absolute .sh script paths ("Invalid arguments", verified with
+-- uwsm 0.27.3 on 2026-12-21) while accepting binaries; these entries
+-- only start systemd user services, so plain exec is enough.
+o.exec_on_start("/home/alarm/.local/bin/duo-duodeck.sh")
 -- Provisioning setup session: while pending, show the setup TUI instead of
 -- the lock install/at-start launches (duodeck above still provides input).
 local duo_pending = io.open("/var/lib/duo/provisioning/pending", "r")
 if duo_pending then
   duo_pending:close()
-  o.launch_on_start("alacritty -e /home/alarm/.local/bin/duo-provision-setup")
+  o.exec_on_start("alacritty -e /home/alarm/.local/bin/duo-provision-setup")
 else
   -- duo.lock clone install/refresh (idempotent) and the login lock.
-  o.launch_on_start("/home/alarm/.local/bin/duo-lock-install")
-  o.launch_on_start("/home/alarm/.local/bin/duo-lock-at-start")
+  o.exec_on_start("/home/alarm/.local/bin/duo-lock-install")
+  o.exec_on_start("/home/alarm/.local/bin/duo-lock-at-start")
 end
