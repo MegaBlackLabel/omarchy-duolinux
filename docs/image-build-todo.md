@@ -146,7 +146,9 @@ Post-stage2 steps (run on the booted new image, not part of the Stage B build):
   and rendered its window on a fully initialized prefix. Build tree:
   `~/hangover-src/fex/build_ec_v8a`; updated install tarball:
   `~/hangover-build/hangover-install-v8a.tar.gz` (libarm64ecfex.dll
-  sha256 `c504ebe1...`).
+  sha256 `c504ebe1...`). DF v53.18 (x86_64) then launched via
+  duosteam-run on 2026-12-22 and reached its title screen (window-frame
+  flicker from wined3d backbuffer resize errors; the game itself runs).
 - Session autostart gap (found 2026-12-16): a fresh image boots to an
   autologin tty1 shell without Hyprland. The wayland-wm user service fails
   in uwsm env-preloader (ENOTTY determining the VT session) when started
